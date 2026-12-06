@@ -1,1 +1,43 @@
+name: Build and Deploy Wing5 Registration
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate config.js from Secrets
+        run: |
+          cat << 'EOF' > config.js
+          window.APP_CONFIG = {
+            GAS_SCRIPT_URL: "${{ secrets.GAS_SCRIPT_URL }}",
+            GAS_API_SECRET: "${{ secrets.GAS_API_SECRET }}"
+          };
+          EOF
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static files artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
