@@ -1,0 +1,20 @@
+ # ไฟล์เก็บค่าเชื่อมต่อและรหัสลับ (GitHub Actions จะสร้าง config.js ให้อัตโนมัติตอน Deploy)
+config.js
+*.local.js
+.env
+.env.*
+.clasp.json
+
+# ไฟล์ระบบปฏิบัติการ (Windows / macOS)
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# โฟลเดอร์ตั้งค่าของโปรแกรมแก้ไขโค้ด (VS Code / JetBrains)
+.vscode/
+.idea/
+
+# ไฟล์สำรองและไฟล์ Log ชั่วคราว
+*.bak
+*.tmp
+*.log
