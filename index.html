@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลงทะเบียนงานวันเด็กแห่งชาติ กองบิน 5 ประจำปี 2570</title>
+    
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- โหลดค่าตัวแปรที่สร้างจาก GitHub Repository Secrets (config.js) และโมดูลเข้ารหัส API -->
+    <script src="./config.js"></script>
+    <script src="./crypto-helper.js"></script>
+
+    <style>
+        :root {
+            --rtaf-navy: #0a2540;
+            --rtaf-blue: #0056b3;
+            --sky-accent: #0ea5e9;
+            --sun-gold: #f59e0b;
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(180deg, #dbeafe 0%, #f8fafc 45%, #f1f5f9 100%);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, var(--rtaf-navy) 0%, var(--rtaf-blue) 60%, var(--sky-accent) 100%);
+            color: #ffffff;
+            border-bottom-left-radius: 2rem;
+            border-bottom-right-radius: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(10, 37, 64, 0.25);
+        }
+
+        .hero-badge {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50px;
+            padding: 0.35rem 1rem;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .highlight-pill {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.85rem;
+        }
+
+        .form-card {
+            background: #ffffff;
+            border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+            margin-top: -2rem;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--rtaf-navy);
+            border-left: 4px solid var(--sky-accent);
+            padding-left: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .child-item-card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .child-item-card:hover {
+            border-color: #bae6fd;
+            background-color: #f0f9ff;
+        }
+
+        .btn-rtaf {
+            background: linear-gradient(135deg, var(--rtaf-blue) 0%, var(--sky-accent) 100%);
+            border: none;
+            color: #fff;
+            font-weight: 500;
+            border-radius: 0.75rem;
+            padding: 0.85rem 1.5rem;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-rtaf:hover {
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+        }
+
+        .ticket-box {
+            border: 2px dashed #93c5fd;
+            background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+            border-radius: 1rem;
+        }
+
+        #qrcodeBox {
+            display: inline-block;
+            padding: 12px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Hero Section -->
+    <header class="hero-section pt-4 pb-5 px-3">
+        <div class="container" style="max-width: 760px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="hero-badge">
+                    <i class="bi bi-airplane-fill text-warning"></i> กองบิน 5 อ่าวมะนาว จ.ประจวบคีรีขันธ์
+                </span>
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-2">เข้าชมฟรี!</span>
+            </div>
+
+            <h1 class="fw-bold mb-2" style="font-size: clamp(1.5rem, 4vw, 2.1rem);">
+                ลงทะเบียนเข้าร่วมงานวันเด็กแห่งชาติ<br>
+                <span class="text-warning">กองบิน 5 ประจำปี 2570</span>
+            </h1>
+            <p class="mb-3 opacity-90 fw-light">
+                <i class="bi bi-calendar-event me-1"></i> วันเสาร์ที่ 9 มกราคม 2570 &nbsp;|&nbsp;
+                <i class="bi bi-clock me-1"></i> เวลา 07.30 – 15.00 น.
+            </p>
+
+            <div class="row g-2 mt-2">
+                <div class="col-4">
+                    <div class="highlight-pill text-center">
+                        <i class="bi bi-send-fill fs-5 text-warning d-block mb-1"></i>
+                        ชมการแสดงการบิน
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="highlight-pill text-center">
+                        <i class="bi bi-shield-shaded fs-5 text-warning d-block mb-1"></i>
+                        ตั้งแสดงยุทโธปกรณ์
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="highlight-pill text-center">
+                        <i class="bi bi-gift-fill fs-5 text-warning d-block mb-1"></i>
+                        เกมและของรางวัล
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Form Container -->
+    <main class="container pb-5 px-3" style="max-width: 760px;">
+        <div class="card form-card p-3 p-md-4">
+            <form id="registrationForm" novalidate>
+                
+                <!-- ส่วนที่ 1: ข้อมูลผู้ลงทะเบียนหลัก + ที่อยู่ (จังหวัด / อำเภอ / ตำบล) -->
+                <div class="mb-4">
+                    <div class="section-title">
+                        <i class="bi bi-person-badge me-1 text-primary"></i> 1. ข้อมูลผู้ลงทะเบียนหลัก
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label for="parentName" class="form-label">ชื่อ - นามสกุล ผู้ลงทะเบียนหลัก <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="parentName" name="parent_name" placeholder="เช่น นายสมชาย ใจดี" required>
+                            <div class="invalid-feedback">กรุณากรอกชื่อ-นามสกุลผู้ลงทะเบียน</div>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="phone" class="form-label">เบอร์โทรศัพท์ติดต่อ <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="08XXXXXXXX" maxlength="10" pattern="[0-9]{9,10}" required>
+                            <div class="invalid-feedback">กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก</div>
+                        </div>
+
+                        <!-- เพศ & สัญชาติ (ห้ามกัมพูชา) -->
+                        <div class="col-md-4">
+                            <label for="parentGender" class="form-label">เพศผู้ลงทะเบียนหลัก <span class="text-danger">*</span></label>
+                            <select class="form-select" id="parentGender" required>
+                                <option value="ชาย">ชาย</option>
+                                <option value="หญิง">หญิง</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nationalitySelect" class="form-label">สัญชาติของผู้ลงทะเบียน <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nationalitySelect" required>
+                                <option value="ไทย" selected>ไทย (Thai)</option>
+                                <option value="OTHER">สัญชาติอื่นๆ (โปรดระบุ)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="otherNationalityWrap" style="display: none;">
+                            <label for="nationalityOther" class="form-label">ระบุสัญชาติ <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nationalityOther" placeholder="ระบุสัญชาติของท่าน">
+                            <div class="invalid-feedback" id="natFeedback">กรุณาระบุสัญชาติ</div>
+                        </div>
+
+                        <div class="col-12" id="blockedNatMainAlert" style="display: none;">
+                            <div class="alert alert-danger py-2 mb-0 small">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                ขออภัย สัญชาติกัมพูชาไม่ได้รับอนุญาตให้ลงทะเบียนเข้าร่วมงานตามมาตรการรักษาความปลอดภัย
+                            </div>
+                        </div>
+
+                        <!-- ที่อยู่ของผู้ลงทะเบียน: จังหวัด / อำเภอ / ตำบล -->
+                        <div class="col-md-4">
+                            <label for="provinceSelect" class="form-label">จังหวัด <span class="text-danger">*</span></label>
+                            <select class="form-select" id="provinceSelect" required>
+                                <option value="">กำลังโหลดข้อมูล...</option>
+                            </select>
+                            <input type="text" class="form-control d-none" id="provinceText" placeholder="ระบุจังหวัด">
+                            <div class="invalid-feedback">กรุณาระบุจังหวัด</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="districtSelect" class="form-label">อำเภอ / เขต <span class="text-danger">*</span></label>
+                            <select class="form-select" id="districtSelect" required>
+                                <option value="">เลือกอำเภอ</option>
+                            </select>
+                            <input type="text" class="form-control d-none" id="districtText" placeholder="ระบุอำเภอ">
+                            <div class="invalid-feedback">กรุณาระบุอำเภอ</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="subdistrictSelect" class="form-label">ตำบล / แขวง <span class="text-danger">*</span></label>
+                            <select class="form-select" id="subdistrictSelect" required>
+                                <option value="">เลือกตำบล</option>
+                            </select>
+                            <input type="text" class="form-control d-none" id="subdistrictText" placeholder="ระบุตำบล">
+                            <div class="invalid-feedback">กรุณาระบุตำบล</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="text-muted opacity-25 my-4">
+
+                <!-- ส่วนที่ 2: รายชื่อผู้ติดตามผู้ใหญ่ (ไม่บังคับ) -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="section-title mb-0">
+                            <i class="bi bi-people me-1 text-primary"></i> 2. รายชื่อผู้ติดตามผู้ใหญ่ (ไม่บังคับ)
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="addFollowerBtn">
+                            <i class="bi bi-person-plus me-1"></i> เพิ่มผู้ติดตาม
+                        </button>
+                    </div>
+
+                    <div id="noFollowersHint" class="text-muted small bg-light rounded-3 px-3 py-2 mb-2">
+                        <i class="bi bi-info-circle me-1"></i> กรณีเดินทางมาคนเดียว หรือไม่มีผู้ติดตามที่เป็นผู้ใหญ่ ไม่ต้องเพิ่มรายชื่อ
+                    </div>
+                    <div id="followersContainer" class="d-flex flex-column gap-2 mb-2"></div>
+
+                    <div class="mt-2" id="blockedNatFollowerAlert" style="display: none;">
+                        <div class="alert alert-danger py-2 mb-0 small">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            ขออภัย สัญชาติกัมพูชาไม่ได้รับอนุญาตให้ลงทะเบียนเข้าร่วมงานตามมาตรการรักษาความปลอดภัย
+                        </div>
+                    </div>
+
+                    <div class="bg-light rounded-3 px-3 py-2 small text-primary d-flex justify-content-between align-items-center mt-2">
+                        <span><i class="bi bi-people-fill me-1"></i> สรุปยอดผู้ใหญ่รวมผู้ลงทะเบียนหลัก:</span>
+                        <strong id="totalAdultsBadge">1 คน (ชาย 1, หญิง 0)</strong>
+                    </div>
+                </div>
+
+                <hr class="text-muted opacity-25 my-4">
+
+                <!-- ส่วนที่ 3: รายชื่อเด็กและเยาวชนที่เข้าร่วมงาน (ไม่บังคับ) -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="section-title mb-0">
+                            <i class="bi bi-emoji-smile me-1 text-primary"></i> 3. รายชื่อเด็กและเยาวชนที่เข้าร่วมงาน (ไม่บังคับ)
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="addChildBtn">
+                            <i class="bi bi-plus-circle me-1"></i> เพิ่มเด็ก
+                        </button>
+                    </div>
+
+                    <div id="noChildrenHint" class="text-muted small bg-light rounded-3 px-3 py-2 mb-2">
+                        <i class="bi bi-info-circle me-1"></i> กรณีเดินทางมาคนเดียว หรือไม่มีเด็กและเยาวชนร่วมเดินทาง ไม่ต้องเพิ่มรายชื่อ
+                    </div>
+                    <div id="childrenContainer" class="d-flex flex-column gap-3"></div>
+
+                    <div class="bg-light rounded-3 px-3 py-2 small text-primary d-flex justify-content-between align-items-center mt-2">
+                        <span><i class="bi bi-emoji-smile-fill me-1"></i> สรุปยอดเด็กและเยาวชน:</span>
+                        <strong id="totalChildrenBadge">0 คน (ชาย 0, หญิง 0)</strong>
+                    </div>
+                </div>
+
+                <hr class="text-muted opacity-25 my-4">
+
+                <!-- ส่วนที่ 4: หมายเลขทะเบียนรถ (ไม่บังคับ) -->
+                <div class="mb-4">
+                    <div class="section-title">
+                        <i class="bi bi-car-front me-1 text-primary"></i> 4. หมายเลขทะเบียนรถ (ไม่บังคับ)
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="vehiclePlate" class="form-label">หมายเลขทะเบียนรถ (เพื่อความสะดวกรวดเร็วหน้าด่านคัดกรอง)</label>
+                            <input type="text" class="form-control" id="vehiclePlate" name="vehicle_plate" placeholder="เช่น กข 1234 ประจวบคีรีขันธ์">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ยืนยันการลงทะเบียน -->
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="pdpaCheck" required>
+                    <label class="form-check-label small text-muted" for="pdpaCheck">
+                        ยินยอมให้กองบิน 5 ใช้ข้อมูลข้างต้นเพื่อการลงทะเบียนเข้าร่วมงานวันเด็กแห่งชาติ และการอำนวยความสะดวกด้านการจราจร/ความปลอดภัยภายในพื้นที่
+                    </label>
+                    <div class="invalid-feedback">กรุณากดยืนยันความยินยอมก่อนลงทะเบียน</div>
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-rtaf btn-lg" id="submitBtn">
+                        <i class="bi bi-check2-circle me-1"></i> ยืนยันการลงทะเบียน
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <footer class="text-center text-muted small mt-4">
+            กองบิน 5 ต.เกาะหลัก อ.เมืองประจวบคีรีขันธ์ จ.ประจวบคีรีขันธ์
+        </footer>
+    </main>
+
+    <!-- Modal แสดงบัตร E-Pass และ QR Code -->
+    <div class="modal fade" id="ticketModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-success">
+                        <i class="bi bi-patch-check-fill me-1"></i> ลงทะเบียนสำเร็จ
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="ticket-box p-3 text-center">
+                        <div class="small text-primary fw-semibold">บัตรลงทะเบียนงานวันเด็ก กองบิน 5 ประจำปี 2570</div>
+                        <h3 class="fw-bold my-1 text-dark" id="ticketCode">W5-70-XXXXXX</h3>
+                        
+                        <div class="my-3">
+                            <div id="qrcodeBox"></div>
+                        </div>
+
+                        <div class="text-start bg-white rounded-3 p-3 border small">
+                            <div class="mb-1"><strong>ผู้ลงทะเบียน:</strong> <span id="summaryParent">-</span></div>
+                            <div class="mb-1"><strong>เบอร์โทร:</strong> <span id="summaryPhone">-</span></div>
+                            <div class="mb-1"><strong>ภูมิลำเนา:</strong> <span id="summaryAddress">-</span></div>
+                            <div class="mb-1"><strong>ทะเบียนรถ:</strong> <span id="summaryPlate">-</span></div>
+                            <div class="mb-1"><strong>ผู้เข้าร่วมทั้งหมด:</strong> <span id="summaryTotal">-</span></div>
+                            <div class="mb-1"><strong>รายชื่อผู้ติดตาม:</strong> <span id="summaryFollowers">-</span></div>
+                            <div><strong>รายชื่อเด็ก:</strong> <span id="summaryChildren">-</span></div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-3">
+                        <button type="button" class="btn btn-success fw-medium" id="downloadTicketBtn">
+                            <i class="bi bi-download me-1"></i> บันทึกรูปภาพบัตร E-Pass ลงเครื่อง
+                        </button>
+                    </div>
+                    <p class="text-muted small text-center mt-2 mb-0">
+                        แสดง QR Code นี้ต่อเจ้าหน้าที่จุดคัดกรองหน้างาน และจุดรับของรางวัล
+                    </p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        // อ่านค่าจาก config.js ที่ถูกสร้างจาก GitHub Repository Secrets
+        const APP_CONFIG = window.APP_CONFIG || {};
+        const GAS_SCRIPT_URL = APP_CONFIG.GAS_SCRIPT_URL || '';
+        const GAS_API_SECRET = APP_CONFIG.GAS_API_SECRET || '';
+        const THAI_ADDRESS_API_URL = APP_CONFIG.THAI_ADDRESS_API_URL ||
+            'https://raw.githubusercontent.com/kongvut/thai-province-data/master/api_revert_tambon_with_amphure_province.json';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('registrationForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const followersContainer = document.getElementById('followersContainer');
+            const addFollowerBtn = document.getElementById('addFollowerBtn');
+            const childrenContainer = document.getElementById('childrenContainer');
+            const addChildBtn = document.getElementById('addChildBtn');
+            const ticketModal = new bootstrap.Modal(document.getElementById('ticketModal'));
+
+            let lastTicketData = null;
+            let addressData = [];
+            let useTextAddress = false;
+
+            // 1. ตรวจสอบสัญชาติ (ห้ามกัมพูชา ทั้งผู้ลงทะเบียนหลักและผู้ติดตาม)
+            const natSelect = document.getElementById('nationalitySelect');
+            const otherNatWrap = document.getElementById('otherNationalityWrap');
+            const natOtherInput = document.getElementById('nationalityOther');
+            const blockedNatMainAlert = document.getElementById('blockedNatMainAlert');
+            const blockedNatFollowerAlert = document.getElementById('blockedNatFollowerAlert');
+            const noFollowersHint = document.getElementById('noFollowersHint');
+            const noChildrenHint = document.getElementById('noChildrenHint');
+
+            function isBlockedNatString(val) {
+                const norm = String(val || '').toLowerCase().replace(/\s+/g, '');
+                const blocked = ['กัมพูชา', 'เขมร', 'cambodia', 'cambodian', 'khmer', 'kampuchea', 'km'];
+                return blocked.some(w => norm.includes(w));
+            }
+
+            function checkBlockedNationality() {
+                const mainNatVal = natSelect.value === 'OTHER' ? natOtherInput.value : natSelect.value;
+                const isMainBlocked = isBlockedNatString(mainNatVal);
+                let isFollowerBlocked = false;
+
+                followersContainer.querySelectorAll('.follower-row').forEach(row => {
+                    const fSel = row.querySelector('.follower-nat-select');
+                    const fOther = row.querySelector('.follower-nat-other');
+                    const fNatVal = fSel.value === 'OTHER' ? fOther.value : fSel.value;
+                    if (isBlockedNatString(fNatVal)) {
+                        isFollowerBlocked = true;
+                    }
+                });
+
+                blockedNatMainAlert.style.display = isMainBlocked ? 'block' : 'none';
+                blockedNatFollowerAlert.style.display = isFollowerBlocked ? 'block' : 'none';
+                const isBlocked = isMainBlocked || isFollowerBlocked;
+                submitBtn.disabled = isBlocked;
+                return isBlocked;
+            }
+
+            natSelect.addEventListener('change', () => {
+                if (natSelect.value === 'OTHER') {
+                    otherNatWrap.style.display = 'block';
+                    natOtherInput.required = true;
+                } else {
+                    otherNatWrap.style.display = 'none';
+                    natOtherInput.required = false;
+                    natOtherInput.value = '';
+                }
+                checkBlockedNationality();
+            });
+
+            natOtherInput.addEventListener('input', checkBlockedNationality);
+
+            // 2. เพิ่ม / ลบ ผู้ติดตามผู้ใหญ่ (ไม่บังคับ)
+            function updateAdultSummary() {
+                const pGender = document.getElementById('parentGender').value;
+                let fMale = 0;
+                let fFemale = 0;
+                const rows = followersContainer.querySelectorAll('.follower-row');
+
+                noFollowersHint.style.display = rows.length === 0 ? 'block' : 'none';
+
+                rows.forEach((row, idx) => {
+                    row.querySelector('.follower-index-label').textContent = `ผู้ติดตามคนที่ ${idx + 1}`;
+                    const g = row.querySelector('.follower-gender-select').value;
+                    if (g === 'หญิง') fFemale++; else fMale++;
+                });
+
+                const totalMale = (pGender === 'ชาย' ? 1 : 0) + fMale;
+                const totalFemale = (pGender === 'หญิง' ? 1 : 0) + fFemale;
+                const total = totalMale + totalFemale;
+
+                document.getElementById('totalAdultsBadge').textContent = `${total} คน (ชาย ${totalMale}, หญิง ${totalFemale})`;
+            }
+
+            addFollowerBtn.addEventListener('click', () => {
+                const count = followersContainer.querySelectorAll('.follower-row').length + 1;
+                if (count > 20) return;
+
+                const row = document.createElement('div');
+                row.className = 'child-item-card p-3 follower-row';
+                row.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-secondary-subtle text-dark rounded-pill follower-index-label">ผู้ติดตามคนที่ ${count}</span>
+                        <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0 remove-follower-btn">
+                            <i class="bi bi-trash"></i> ลบ
+                        </button>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-5">
+                            <label class="form-label small mb-1">ชื่อ - นามสกุล ผู้ติดตาม <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" name="follower_name[]" placeholder="เช่น นางสมหญิง ใจดี" required>
+                            <div class="invalid-feedback">กรุณากรอกชื่อ-นามสกุลผู้ติดตาม</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">เพศ <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm follower-gender-select" name="follower_gender[]" required>
+                                <option value="ชาย">ชาย</option>
+                                <option value="หญิง">หญิง</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small mb-1">สัญชาติ <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm follower-nat-select" required>
+                                <option value="ไทย" selected>ไทย (Thai)</option>
+                                <option value="OTHER">สัญชาติอื่นๆ (โปรดระบุ)</option>
+                            </select>
+                        </div>
+                        <div class="col-12 follower-other-nat-wrap" style="display: none;">
+                            <input type="text" class="form-control form-control-sm follower-nat-other" placeholder="ระบุสัญชาติของผู้ติดตาม">
+                            <div class="invalid-feedback">กรุณาระบุสัญชาติของผู้ติดตาม</div>
+                        </div>
+                    </div>
+                `;
+                followersContainer.appendChild(row);
+                updateAdultSummary();
+            });
+
+            followersContainer.addEventListener('click', (e) => {
+                const removeBtn = e.target.closest('.remove-follower-btn');
+                if (removeBtn) {
+                    removeBtn.closest('.follower-row').remove();
+                    updateAdultSummary();
+                    checkBlockedNationality();
+                }
+            });
+
+            followersContainer.addEventListener('change', (e) => {
+                if (e.target.classList.contains('follower-gender-select')) {
+                    updateAdultSummary();
+                }
+                if (e.target.classList.contains('follower-nat-select')) {
+                    const row = e.target.closest('.follower-row');
+                    const otherWrap = row.querySelector('.follower-other-nat-wrap');
+                    const otherInput = row.querySelector('.follower-nat-other');
+                    if (e.target.value === 'OTHER') {
+                        otherWrap.style.display = 'block';
+                        otherInput.required = true;
+                    } else {
+                        otherWrap.style.display = 'none';
+                        otherInput.required = false;
+                        otherInput.value = '';
+                    }
+                    checkBlockedNationality();
+                }
+            });
+
+            followersContainer.addEventListener('input', (e) => {
+                if (e.target.classList.contains('follower-nat-other')) {
+                    checkBlockedNationality();
+                }
+            });
+
+            document.getElementById('parentGender').addEventListener('change', updateAdultSummary);
+
+            // 3. โหลดข้อมูล จังหวัด / อำเภอ / ตำบล (ในข้อ 1 ผู้ลงทะเบียนหลัก)
+            const provSel = document.getElementById('provinceSelect');
+            const distSel = document.getElementById('districtSelect');
+            const subSel = document.getElementById('subdistrictSelect');
+
+            function switchToTextAddress() {
+                useTextAddress = true;
+                [provSel, distSel, subSel].forEach(s => { s.classList.add('d-none'); s.required = false; });
+                ['provinceText', 'districtText', 'subdistrictText'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.classList.remove('d-none');
+                    el.required = true;
+                });
+                document.getElementById('provinceText').value = 'ประจวบคีรีขันธ์';
+            }
+
+            fetch(THAI_ADDRESS_API_URL)
+                .then(res => res.json())
+                .then(data => {
+                    addressData = data;
+                    const provinces = [...new Set(data.map(item => item.amphure.province.name_th))].sort((a, b) => a.localeCompare(b, 'th'));
+                    provSel.innerHTML = '<option value="">เลือกจังหวัด</option>' +
+                        provinces.map(p => `<option value="${p}" ${p === 'ประจวบคีรีขันธ์' ? 'selected' : ''}>${p}</option>`).join('');
+                    populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
+                })
+                .catch(() => switchToTextAddress());
+
+            function populateDistricts(provinceName, defaultDistrict = '') {
+                const filtered = addressData.filter(item => item.amphure.province.name_th === provinceName);
+                const districts = [...new Set(filtered.map(item => item.amphure.name_th))].sort((a, b) => a.localeCompare(b, 'th'));
+                distSel.innerHTML = '<option value="">เลือกอำเภอ</option>' +
+                    districts.map(d => `<option value="${d}" ${d === defaultDistrict ? 'selected' : ''}>${d}</option>`).join('');
+                if (defaultDistrict) {
+                    populateSubdistricts(provinceName, defaultDistrict);
+                } else {
+                    subSel.innerHTML = '<option value="">เลือกตำบล</option>';
+                }
+            }
+
+            function populateSubdistricts(provinceName, districtName) {
+                const filtered = addressData.filter(item =>
+                    item.amphure.province.name_th === provinceName && item.amphure.name_th === districtName
+                );
+                const subdistricts = [...new Set(filtered.map(item => item.name_th))].sort((a, b) => a.localeCompare(b, 'th'));
+                subSel.innerHTML = '<option value="">เลือกตำบล</option>' +
+                    subdistricts.map(s => `<option value="${s}">${s}</option>`).join('');
+            }
+
+            provSel.addEventListener('change', () => populateDistricts(provSel.value));
+            distSel.addEventListener('change', () => populateSubdistricts(provSel.value, distSel.value));
+
+            // 4. เพิ่ม / ลบ รายชื่อเด็ก (ไม่บังคับ กรณีมาคนเดียว)
+            function updateChildrenSummary() {
+                const rows = childrenContainer.querySelectorAll('.child-row');
+                noChildrenHint.style.display = rows.length === 0 ? 'block' : 'none';
+
+                let cMale = 0;
+                let cFemale = 0;
+                rows.forEach((row, idx) => {
+                    row.querySelector('.child-index-label').textContent = `เด็กคนที่ ${idx + 1}`;
+                    const g = row.querySelector('select[name="child_gender[]"]').value;
+                    if (g === 'หญิง') cFemale++; else cMale++;
+                });
+
+                const total = cMale + cFemale;
+                document.getElementById('totalChildrenBadge').textContent = `${total} คน (ชาย ${cMale}, หญิง ${cFemale})`;
+            }
+
+            addChildBtn.addEventListener('click', () => {
+                const count = childrenContainer.querySelectorAll('.child-row').length + 1;
+                if (count > 20) return;
+
+                const row = document.createElement('div');
+                row.className = 'child-item-card p-3 child-row';
+                row.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-primary-subtle text-primary rounded-pill child-index-label">เด็กคนที่ ${count}</span>
+                        <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0 remove-child-btn">
+                            <i class="bi bi-trash"></i> ลบ
+                        </button>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small mb-1">ชื่อ - นามสกุล หรือ ชื่อเล่น <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" name="child_name[]" placeholder="เช่น ด.ช. ต้นกล้า ใจดี" required>
+                            <div class="invalid-feedback">กรุณากรอกชื่อเด็ก</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">อายุ (ปี) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control form-control-sm" name="child_age[]" min="0" max="18" placeholder="เช่น 7" required>
+                            <div class="invalid-feedback">ระบุอายุ 0-18 ปี</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">เพศ <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm child-gender-select" name="child_gender[]" required>
+                                <option value="ชาย">ชาย</option>
+                                <option value="หญิง">หญิง</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                childrenContainer.appendChild(row);
+                updateChildrenSummary();
+            });
+
+            childrenContainer.addEventListener('click', (e) => {
+                const removeBtn = e.target.closest('.remove-child-btn');
+                if (removeBtn) {
+                    removeBtn.closest('.child-row').remove();
+                    updateChildrenSummary();
+                }
+            });
+
+            childrenContainer.addEventListener('change', (e) => {
+                if (e.target.classList.contains('child-gender-select')) {
+                    updateChildrenSummary();
+                }
+            });
+
+            document.getElementById('phone').addEventListener('input', function () {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+
+            // 5. ส่งข้อมูลไปยัง Google Apps Script แบบเข้ารหัส AES-256-CBC + HMAC-SHA256
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                if (checkBlockedNationality()) return;
+
+                if (!form.checkValidity()) {
+                    e.stopPropagation();
+                    form.classList.add('was-validated');
+                    return;
+                }
+
+                if (!GAS_SCRIPT_URL || GAS_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID')) {
+                    alert('ยังไม่ได้ตั้งค่า GAS_SCRIPT_URL ใน Repository Secrets หรือไฟล์ config.js');
+                    return;
+                }
+
+                const followersList = [];
+                followersContainer.querySelectorAll('.follower-row').forEach(row => {
+                    const fName = row.querySelector('input[name="follower_name[]"]').value.trim();
+                    const fGender = row.querySelector('.follower-gender-select').value;
+                    const fNatSel = row.querySelector('.follower-nat-select').value;
+                    const fNatOther = row.querySelector('.follower-nat-other').value.trim();
+                    followersList.push({
+                        name: fName,
+                        gender: fGender,
+                        nationality: fNatSel === 'OTHER' ? fNatOther : fNatSel
+                    });
+                });
+
+                const formData = new FormData(form);
+                const childNames = formData.getAll('child_name[]');
+                const childAges = formData.getAll('child_age[]');
+                const childGenders = formData.getAll('child_gender[]');
+
+                const childrenList = childNames.map((name, i) => ({
+                    name: name.trim(),
+                    age: childAges[i],
+                    gender: childGenders[i]
+                }));
+
+                const provVal = useTextAddress ? document.getElementById('provinceText').value.trim() : provSel.value;
+                const distVal = useTextAddress ? document.getElementById('districtText').value.trim() : distSel.value;
+                const subVal = useTextAddress ? document.getElementById('subdistrictText').value.trim() : subSel.value;
+
+                const payload = {
+                    action: 'register',
+                    data: {
+                        parent_name: document.getElementById('parentName').value.trim(),
+                        phone: document.getElementById('phone').value.trim(),
+                        nationality: natSelect.value === 'OTHER' ? natOtherInput.value.trim() : natSelect.value,
+                        parent_gender: document.getElementById('parentGender').value,
+                        followers: followersList,
+                        province: provVal,
+                        district: distVal,
+                        subdistrict: subVal,
+                        vehicle_plate: document.getElementById('vehiclePlate').value.trim(),
+                        children: childrenList
+                    }
+                };
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังเข้ารหัสและบันทึกข้อมูล...';
+
+                try {
+                    const res = await window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, payload);
+
+                    if (res.status !== 'success') {
+                        alert(res.message || 'ไม่สามารถลงทะเบียนได้');
+                        return;
+                    }
+
+                    res._addressText = `ต.${subVal} อ.${distVal} จ.${provVal}`;
+                    lastTicketData = res;
+                    renderTicketModal(res);
+
+                    // รีเซ็ตฟอร์มหลังลงทะเบียนสำเร็จ
+                    form.reset();
+                    form.classList.remove('was-validated');
+                    otherNatWrap.style.display = 'none';
+                    followersContainer.innerHTML = '';
+                    childrenContainer.innerHTML = '';
+                    updateAdultSummary();
+                    updateChildrenSummary();
+                    checkBlockedNationality();
+                    if (!useTextAddress) {
+                        provSel.value = 'ประจวบคีรีขันธ์';
+                        populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
+                    }
+
+                } catch (err) {
+                    alert(err && err.message ? err.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย กรุณาลองใหม่อีกครั้ง');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ยืนยันการลงทะเบียน';
+                }
+            });
+
+            function renderTicketModal(res) {
+                document.getElementById('ticketCode').textContent = res.epass_id;
+                document.getElementById('summaryParent').textContent = `${res.summary.parent_name} (${res.summary.nationality})`;
+                document.getElementById('summaryPhone').textContent = res.summary.phone;
+                document.getElementById('summaryAddress').textContent = res._addressText || '-';
+                document.getElementById('summaryPlate').textContent = res.summary.vehicle_plate || '-';
+                document.getElementById('summaryTotal').textContent =
+                    `ผู้ใหญ่ ${res.summary.total_adults} คน (ชาย ${res.summary.total_male}, หญิง ${res.summary.total_female}) | เด็ก ${res.summary.children_count} คน`;
+                document.getElementById('summaryFollowers').textContent = res.summary.followers_text || '-';
+                document.getElementById('summaryChildren').textContent = res.summary.children_text || '-';
+
+                const qrContainer = document.getElementById('qrcodeBox');
+                qrContainer.innerHTML = '';
+                new QRCode(qrContainer, {
+                    text: res.epass_id,
+                    width: 180,
+                    height: 180,
+                    colorDark: '#0a2540',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                ticketModal.show();
+            }
+
+            // 6. สร้างไฟล์รูปภาพบัตร E-Pass PNG
+            document.getElementById('downloadTicketBtn').addEventListener('click', () => {
+                if (!lastTicketData) return;
+                const qrCanvas = document.querySelector('#qrcodeBox canvas');
+                if (!qrCanvas) return;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 600;
+                canvas.height = 760;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#0a2540';
+                ctx.fillRect(0, 0, canvas.width, 130);
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 26px Tahoma, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('E-PASS งานวันเด็กแห่งชาติ กองบิน 5', 300, 55);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '20px Tahoma, sans-serif';
+                ctx.fillText('วันเสาร์ที่ 9 มกราคม 2570 | อ่าวมะนาว จ.ประจวบฯ', 300, 95);
+
+                ctx.fillStyle = '#0056b3';
+                ctx.font = 'bold 34px Tahoma, sans-serif';
+                ctx.fillText(lastTicketData.epass_id, 300, 190);
+
+                ctx.drawImage(qrCanvas, 180, 215, 240, 240);
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 20px Tahoma, sans-serif';
+                ctx.fillText('ผู้ลงทะเบียน: ' + lastTicketData.summary.parent_name, 50, 505);
+
+                ctx.font = '19px Tahoma, sans-serif';
+                ctx.fillText('เบอร์โทร: ' + lastTicketData.summary.phone + '  |  ทะเบียนรถ: ' + (lastTicketData.summary.vehicle_plate || '-'), 50, 542);
+                ctx.fillText('ผู้ใหญ่: ' + lastTicketData.summary.total_adults + ' คน  |  เด็ก: ' + lastTicketData.summary.children_count + ' คน', 50, 579);
+
+                const followerLine = 'ผู้ติดตาม: ' + (lastTicketData.summary.followers_text || '-');
+                ctx.fillText(followerLine.length > 48 ? followerLine.substring(0, 48) + '...' : followerLine, 50, 616);
+
+                const childLine = 'เด็ก: ' + (lastTicketData.summary.children_text || '-');
+                ctx.fillText(childLine.length > 48 ? childLine.substring(0, 48) + '...' : childLine, 50, 653);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#64748b';
+                ctx.font = '16px Tahoma, sans-serif';
+                ctx.fillText('แสดงภาพนี้ต่อเจ้าหน้าที่จุดคัดกรองและจุดรับของรางวัล', 300, 715);
+
+                const link = document.createElement('a');
+                link.download = `EPass_${lastTicketData.epass_id}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        });
+    </script>
+</body>
+</html>
