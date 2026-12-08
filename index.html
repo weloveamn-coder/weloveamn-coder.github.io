@@ -165,6 +165,15 @@
             border-radius: 1rem;
         }
 
+        .ticket-notice-banner {
+            background-color: #fef3c7;
+            border: 1.5px solid #f59e0b;
+            color: #78350f;
+            border-radius: 0.65rem;
+            font-weight: 600;
+            font-size: 0.82rem;
+        }
+
         #qrcodeBox {
             display: inline-block;
             padding: 12px;
@@ -471,6 +480,11 @@
                             <div class="mb-1"><strong>ผู้เข้าร่วมทั้งหมด:</strong> <span id="summaryTotal">-</span></div>
                             <div class="mb-1"><strong>รายชื่อผู้ติดตาม:</strong> <span id="summaryFollowers">-</span></div>
                             <div><strong>รายชื่อเด็ก:</strong> <span id="summaryChildren">-</span></div>
+                        </div>
+
+                        <!-- แถบเน้นข้อความด้านล่างสุดของตั๋ว -->
+                        <div class="ticket-notice-banner mt-2 py-2 px-2 text-center">
+                            <i class="bi bi-qr-code-scan me-1"></i>แสดง QR Code นี้ต่อเจ้าหน้าที่จุดคัดกรองหน้างาน หรือจุดรับของรางวัล
                         </div>
                     </div>
 
@@ -1437,7 +1451,16 @@
                 });
 
                 const innerH = innerPadY * 2 + totalTextHeight;
-                const cardH = (innerY - cardY) + innerH + 20;
+
+                // แถบข้อความเน้นด้านล่างสุดของตั๋ว
+                const noticeGap = 12;
+                const noticeX = innerX;
+                const noticeY = innerY + innerH + noticeGap;
+                const noticeW = innerW;
+                const noticeH = 42;
+                const noticeText = 'แสดง QR Code นี้ต่อเจ้าหน้าที่จุดคัดกรองหน้างาน หรือจุดรับของรางวัล';
+
+                const cardH = (noticeY - cardY) + noticeH + 20;
                 const logicalH = cardH + outerPad * 2;
 
                 // รอบที่ 2: วาดภาพบัตร E-Pass จริง
@@ -1492,7 +1515,7 @@
                 ctx.drawImage(qrSource, qrBoxX + 14, qrBoxY + 14, 180, 180);
                 ctx.restore();
 
-                // กล่องข้อมูลรายละเอียดพื้นขาวขอบมนด้านล่าง
+                // กล่องข้อมูลรายละเอียดพื้นขาวขอบมน
                 drawRoundRect(ctx, innerX, innerY, innerW, innerH, innerR);
                 ctx.fillStyle = '#ffffff';
                 ctx.fill();
@@ -1525,6 +1548,22 @@
                         curY += itemGap;
                     }
                 });
+
+                // วาดแถบเน้นข้อความด้านล่างสุดของตั๋ว
+                drawRoundRect(ctx, noticeX, noticeY, noticeW, noticeH, 10);
+                ctx.fillStyle = '#fef3c7';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#f59e0b';
+                ctx.stroke();
+
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#78350f';
+                ctx.font = `600 13.5px ${fontFamily}`;
+                ctx.fillText(noticeText, logicalW / 2, noticeY + noticeH / 2 + 1);
+                ctx.restore();
 
                 const link = document.createElement('a');
                 link.download = `EPass_${lastTicketData.epass_id}.png`;
