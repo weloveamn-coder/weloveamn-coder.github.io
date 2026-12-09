@@ -554,7 +554,7 @@
                     </td>
                     <td>
                         <span class="badge ${item.checkin_status === 'เข้างานแล้ว' ? 'bg-success' : 'bg-secondary'}">${escapeHtml(item.checkin_status)}</span>
-                        <span class="badge ${item.gift_status === 'รับแล้ว' ? 'bg-warning text-dark' : 'bg-light text-muted border'}">${escapeHtml(item.gift_status)}</span>
+                        <span class="badge ${String(item.gift_status).startsWith('รับแล้ว') ? 'bg-warning text-dark' : 'bg-light text-muted border'}">${escapeHtml(item.gift_status)}</span>
                     </td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-outline-primary" onclick="openQrModal('${escapeHtml(item.epass_id)}')">
