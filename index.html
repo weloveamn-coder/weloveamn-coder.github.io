@@ -511,6 +511,8 @@
         const GAS_SCRIPT_URL = String(APP_CONFIG.GAS_SCRIPT_URL || '').trim();
         const GAS_API_SECRET = String(APP_CONFIG.GAS_API_SECRET || '').trim();
         const THAI_ADDRESS_SOURCES = [
+            './province_with_district_and_sub_district.json',
+            './api_revert_tambon_with_amphure_province.json',
             'https://cdn.jsdelivr.net/gh/kongvut/thai-province-data@master/api/latest/province_with_district_and_sub_district.json',
             'https://cdn.jsdelivr.net/gh/kongvut/thai-province-data@master/api_province_with_amphure_tambon.json',
             'https://raw.githubusercontent.com/kongvut/thai-province-data/master/api/latest/province_with_district_and_sub_district.json',
@@ -1053,13 +1055,14 @@
                         });
                     });
                 }
-                // รูปแบบที่ 2: flat array พร้อม amphure.province
-                else if (rawData[0].amphure && rawData[0].amphure.province) {
+                // รูปแบบที่ 2: flat array พร้อม amphure.province หรือ district.province
+                else if ((rawData[0].amphure && rawData[0].amphure.province) || (rawData[0].district && rawData[0].district.province)) {
                     rawData.forEach(item => {
-                        const pTh = String(item.amphure.province.name_th || '').trim();
-                        const pEn = String(item.amphure.province.name_en || pTh).trim();
-                        const dTh = String(item.amphure.name_th || '').trim();
-                        const dEn = String(item.amphure.name_en || dTh).trim();
+                        const distObj = item.amphure || item.district;
+                        const pTh = String(distObj.province.name_th || '').trim();
+                        const pEn = String(distObj.province.name_en || pTh).trim();
+                        const dTh = String(distObj.name_th || '').trim();
+                        const dEn = String(distObj.name_en || dTh).trim();
                         const sTh = String(item.name_th || '').trim();
                         const sEn = String(item.name_en || sTh).trim();
                         if (!pTh || !dTh || !sTh) return;
