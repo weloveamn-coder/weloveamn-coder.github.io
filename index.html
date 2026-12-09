@@ -305,7 +305,7 @@
                             </div>
                         </div>
 
-                        <!-- ที่อยู่ของผู้ลงทะเบียน: จังหวัด / อำเภอ / ตำบล -->
+                        <!-- ที่อยู่ของผู้ลงทะเบียน: จังหวัด / อำเภอ / ตำบล (Dropdown List) -->
                         <div class="col-md-4">
                             <label for="provinceSelect" class="form-label">
                                 <span data-i18n="provinceLabel">จังหวัด</span> <span class="text-danger">*</span>
@@ -313,8 +313,6 @@
                             <select class="form-select" id="provinceSelect" required>
                                 <option value="" data-i18n="loadingText">กำลังโหลดข้อมูล...</option>
                             </select>
-                            <input type="text" class="form-control d-none" id="provinceText"
-                                   placeholder="ระบุจังหวัด" data-i18n-placeholder="provinceTextPlaceholder">
                             <div class="invalid-feedback" data-i18n="provinceInvalid">กรุณาระบุจังหวัด</div>
                         </div>
                         <div class="col-md-4">
@@ -324,8 +322,6 @@
                             <select class="form-select" id="districtSelect" required>
                                 <option value="" data-i18n="selectDistrict">เลือกอำเภอ</option>
                             </select>
-                            <input type="text" class="form-control d-none" id="districtText"
-                                   placeholder="ระบุอำเภอ" data-i18n-placeholder="districtTextPlaceholder">
                             <div class="invalid-feedback" data-i18n="districtInvalid">กรุณาระบุอำเภอ</div>
                         </div>
                         <div class="col-md-4">
@@ -335,8 +331,6 @@
                             <select class="form-select" id="subdistrictSelect" required>
                                 <option value="" data-i18n="selectSubdistrict">เลือกตำบล</option>
                             </select>
-                            <input type="text" class="form-control d-none" id="subdistrictText"
-                                   placeholder="ระบุตำบล" data-i18n-placeholder="subdistrictTextPlaceholder">
                             <div class="invalid-feedback" data-i18n="subdistrictInvalid">กรุณาระบุตำบล</div>
                         </div>
                     </div>
@@ -516,8 +510,13 @@
         const APP_CONFIG = window.APP_CONFIG || {};
         const GAS_SCRIPT_URL = String(APP_CONFIG.GAS_SCRIPT_URL || '').trim();
         const GAS_API_SECRET = String(APP_CONFIG.GAS_API_SECRET || '').trim();
-        const THAI_ADDRESS_API_URL = APP_CONFIG.THAI_ADDRESS_API_URL ||
-            'https://raw.githubusercontent.com/kongvut/thai-province-data/master/api_revert_tambon_with_amphure_province.json';
+        const THAI_ADDRESS_SOURCES = [
+            'https://cdn.jsdelivr.net/gh/kongvut/thai-province-data@master/api/latest/province_with_district_and_sub_district.json',
+            'https://cdn.jsdelivr.net/gh/kongvut/thai-province-data@master/api_province_with_amphure_tambon.json',
+            'https://raw.githubusercontent.com/kongvut/thai-province-data/master/api/latest/province_with_district_and_sub_district.json',
+            'https://cdn.jsdelivr.net/gh/thailand-geography-data/thailand-geography-json@main/src/geography.json',
+            APP_CONFIG.THAI_ADDRESS_API_URL
+        ].filter(Boolean);
 
         // พจนานุกรม 3 ภาษา (ไทย / อังกฤษ / เมียนมา)
         const I18N = {
@@ -789,8 +788,7 @@
             const ticketModal = new bootstrap.Modal(document.getElementById('ticketModal'));
 
             let lastTicketData = null;
-            let addressData = [];
-            let useTextAddress = false;
+            let addressTree = new Map();
 
             const natSelect = document.getElementById('nationalitySelect');
             const otherNatWrap = document.getElementById('otherNationalityWrap');
@@ -850,8 +848,8 @@
                 updateAdultSummary();
                 updateChildrenSummary();
 
-                // อัปเดตชื่อจังหวัด/อำเภอ/ตำบล (แสดงไทยเมื่อเลือกภาษาไทย, แสดงอังกฤษเมื่อเลือกอังกฤษ/เมียนมา)
-                if (addressData.length > 0 && !useTextAddress) {
+                // อัปเดตชื่อจังหวัด/อำเภอ/ตำบลใน Dropdown (แสดงไทยเมื่อเลือกภาษาไทย, แสดงอังกฤษเมื่อเลือกอังกฤษ/เมียนมา)
+                if (addressTree.size > 0) {
                     const curProv = provSel.value;
                     const curDist = distSel.value;
                     const curSub = subSel.value;
@@ -1018,63 +1016,180 @@
 
             document.getElementById('parentGender').addEventListener('change', updateAdultSummary);
 
-            // 3. โหลดข้อมูล จังหวัด / อำเภอ / ตำบล (value คงภาษาไทยเสมอ, ข้อความแสดงเปลี่ยนตามภาษา)
-            function switchToTextAddress() {
-                useTextAddress = true;
-                [provSel, distSel, subSel].forEach(s => { s.classList.add('d-none'); s.required = false; });
-                ['provinceText', 'districtText', 'subdistrictText'].forEach(id => {
-                    const el = document.getElementById(id);
-                    el.classList.remove('d-none');
-                    el.required = true;
-                });
-                document.getElementById('provinceText').value = 'ประจวบคีรีขันธ์';
+            // 3. โหลดข้อมูล จังหวัด / อำเภอ / ตำบล แบบ Dropdown List (value คงภาษาไทยเสมอ, ข้อความแสดงเปลี่ยนตามภาษา)
+            function buildAddressTree(rawData) {
+                const tree = new Map();
+                const ensureProvince = (th, en) => {
+                    if (!tree.has(th)) tree.set(th, { th, en: en || th, districts: new Map() });
+                    return tree.get(th);
+                };
+                const ensureDistrict = (pNode, th, en) => {
+                    if (!pNode.districts.has(th)) pNode.districts.set(th, { th, en: en || th, subdistricts: new Map() });
+                    return pNode.districts.get(th);
+                };
+
+                if (!Array.isArray(rawData) || rawData.length === 0) return tree;
+
+                // รูปแบบที่ 1: province -> districts/amphure -> sub_districts/tambon
+                if (rawData[0].districts || rawData[0].amphure) {
+                    rawData.forEach(prov => {
+                        const pTh = String(prov.name_th || '').trim();
+                        const pEn = String(prov.name_en || pTh).trim();
+                        if (!pTh) return;
+                        const pNode = ensureProvince(pTh, pEn);
+                        const dists = prov.districts || prov.amphure || [];
+                        dists.forEach(dist => {
+                            const dTh = String(dist.name_th || '').trim();
+                            const dEn = String(dist.name_en || dTh).trim();
+                            if (!dTh) return;
+                            const dNode = ensureDistrict(pNode, dTh, dEn);
+                            const subs = dist.sub_districts || dist.tambon || [];
+                            subs.forEach(sub => {
+                                const sTh = String(sub.name_th || '').trim();
+                                const sEn = String(sub.name_en || sTh).trim();
+                                if (!sTh) return;
+                                dNode.subdistricts.set(sTh, { th: sTh, en: sEn });
+                            });
+                        });
+                    });
+                }
+                // รูปแบบที่ 2: flat array พร้อม amphure.province
+                else if (rawData[0].amphure && rawData[0].amphure.province) {
+                    rawData.forEach(item => {
+                        const pTh = String(item.amphure.province.name_th || '').trim();
+                        const pEn = String(item.amphure.province.name_en || pTh).trim();
+                        const dTh = String(item.amphure.name_th || '').trim();
+                        const dEn = String(item.amphure.name_en || dTh).trim();
+                        const sTh = String(item.name_th || '').trim();
+                        const sEn = String(item.name_en || sTh).trim();
+                        if (!pTh || !dTh || !sTh) return;
+                        const pNode = ensureProvince(pTh, pEn);
+                        const dNode = ensureDistrict(pNode, dTh, dEn);
+                        dNode.subdistricts.set(sTh, { th: sTh, en: sEn });
+                    });
+                }
+                // รูปแบบที่ 3: flat geography.json (provinceNameTh / districtNameTh / subdistrictNameTh)
+                else if (rawData[0].provinceNameTh) {
+                    rawData.forEach(item => {
+                        const pTh = String(item.provinceNameTh || '').trim();
+                        const pEn = String(item.provinceNameEn || pTh).trim();
+                        const dTh = String(item.districtNameTh || '').trim();
+                        const dEn = String(item.districtNameEn || dTh).trim();
+                        const sTh = String(item.subdistrictNameTh || '').trim();
+                        const sEn = String(item.subdistrictNameEn || sTh).trim();
+                        if (!pTh || !dTh || !sTh) return;
+                        const pNode = ensureProvince(pTh, pEn);
+                        const dNode = ensureDistrict(pNode, dTh, dEn);
+                        dNode.subdistricts.set(sTh, { th: sTh, en: sEn });
+                    });
+                }
+
+                return tree;
             }
 
-            fetch(THAI_ADDRESS_API_URL)
-                .then(res => res.json())
-                .then(data => {
-                    addressData = data;
-                    populateProvinces('ประจวบคีรีขันธ์');
-                    populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
-                })
-                .catch(() => switchToTextAddress());
+            async function loadThaiAddressData() {
+                for (const url of THAI_ADDRESS_SOURCES) {
+                    try {
+                        const res = await fetch(url);
+                        if (!res.ok) continue;
+                        const data = await res.json();
+                        const tree = buildAddressTree(data);
+                        if (tree.size >= 70) {
+                            addressTree = tree;
+                            populateProvinces('ประจวบคีรีขันธ์');
+                            populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
+                            return;
+                        }
+                    } catch (_) {
+                        // ลองแหล่งข้อมูลถัดไป
+                    }
+                }
+
+                // กรณีไม่สามารถเชื่อมต่อ CDN ได้เลย ใช้ข้อมูลสำรองในตัวเพื่อให้ Dropdown ใช้งานได้เสมอ
+                addressTree = buildAddressTree([
+                    {
+                        name_th: 'ประจวบคีรีขันธ์',
+                        name_en: 'Prachuap Khiri Khan',
+                        districts: [
+                            { name_th: 'เมืองประจวบคีรีขันธ์', name_en: 'Mueang Prachuap Khiri Khan', sub_districts: [
+                                { name_th: 'เกาะหลัก', name_en: 'Ko Lak' }, { name_th: 'คลองวาฬ', name_en: 'Khlong Wan' },
+                                { name_th: 'ห้วยทราย', name_en: 'Huai Sai' }, { name_th: 'อ่าวน้อย', name_en: 'Ao Noi' },
+                                { name_th: 'บ่อนอก', name_en: 'Bo Nok' }, { name_th: 'บึงนคร', name_en: 'Bueng Nakhon' }
+                            ]},
+                            { name_th: 'หัวหิน', name_en: 'Hua Hin', sub_districts: [
+                                { name_th: 'หัวหิน', name_en: 'Hua Hin' }, { name_th: 'หนองแก', name_en: 'Nong Kae' },
+                                { name_th: 'หินเหล็กไฟ', name_en: 'Hin Lek Fai' }, { name_th: 'หนองพลับ', name_en: 'Nong Phlap' },
+                                { name_th: 'ทับใต้', name_en: 'Thap Tai' }, { name_th: 'บึงนคร', name_en: 'Bueng Nakhon' },
+                                { name_th: 'ห้วยสัตว์ใหญ่', name_en: 'Huai Sat Yai' }
+                            ]},
+                            { name_th: 'ปราณบุรี', name_en: 'Pran Buri', sub_districts: [
+                                { name_th: 'เขาน้อย', name_en: 'Khao Noi' }, { name_th: 'ปากน้ำปราณ', name_en: 'Pak Nam Pran' },
+                                { name_th: 'หนองตาแต้ม', name_en: 'Nong Ta Taem' }, { name_th: 'วังก์พง', name_en: 'Wang Phong' },
+                                { name_th: 'เขาจ้าว', name_en: 'Khao Chao' }, { name_th: 'ปราณบุรี', name_en: 'Pran Buri' }
+                            ]},
+                            { name_th: 'สามร้อยยอด', name_en: 'Sam Roi Yot', sub_districts: [
+                                { name_th: 'สามร้อยยอด', name_en: 'Sam Roi Yot' }, { name_th: 'ศิลาลอย', name_en: 'Sila Loi' },
+                                { name_th: 'ไร่เก่า', name_en: 'Rai Kao' }, { name_th: 'ศาลาลัย', name_en: 'Sala Lai' },
+                                { name_th: 'ไร่ใหม่', name_en: 'Rai Mai' }
+                            ]},
+                            { name_th: 'กุยบุรี', name_en: 'Kui Buri', sub_districts: [
+                                { name_th: 'กุยบุรี', name_en: 'Kui Buri' }, { name_th: 'กุยเหนือ', name_en: 'Kui Nuea' },
+                                { name_th: 'เขาแดง', name_en: 'Khao Daeng' }, { name_th: 'ดอนยายหนู', name_en: 'Don Yai Nu' },
+                                { name_th: 'สามกระทาย', name_en: 'Sam Krathai' }, { name_th: 'หาดขาม', name_en: 'Hat Kham' }
+                            ]},
+                            { name_th: 'ทับสะแก', name_en: 'Thap Sakae', sub_districts: [
+                                { name_th: 'ทับสะแก', name_en: 'Thap Sakae' }, { name_th: 'อ่างทอง', name_en: 'Ang Thong' },
+                                { name_th: 'นาหูกวาง', name_en: 'Na Hu Kwang' }, { name_th: 'แสงอรุณ', name_en: 'Saeng Arun' },
+                                { name_th: 'ห้วยยาง', name_en: 'Huai Yang' }, { name_th: 'เขาล้าน', name_en: 'Khao Lan' }
+                            ]},
+                            { name_th: 'บางสะพาน', name_en: 'Bang Saphan', sub_districts: [
+                                { name_th: 'กำเนิดนพคุณ', name_en: 'Kamnoet Nopphakhun' }, { name_th: 'พงศ์ประศาสน์', name_en: 'Phong Prasat' },
+                                { name_th: 'ร่อนทอง', name_en: 'Ron Thong' }, { name_th: 'ธงชัย', name_en: 'Thong Chai' },
+                                { name_th: 'ชัยเกษม', name_en: 'Chai Kasem' }, { name_th: 'ทองมงคล', name_en: 'Thong Mongkhon' },
+                                { name_th: 'แม่รำพึง', name_en: 'Mae Ramphueng' }
+                            ]},
+                            { name_th: 'บางสะพานน้อย', name_en: 'Bang Saphan Noi', sub_districts: [
+                                { name_th: 'ปากแพรก', name_en: 'Pak Phraek' }, { name_th: 'บางสะพาน', name_en: 'Bang Saphan' },
+                                { name_th: 'ทรายทอง', name_en: 'Sai Thong' }, { name_th: 'ช้างแรก', name_en: 'Chang Raek' },
+                                { name_th: 'ไชยราช', name_en: 'Chaiyarat' }
+                            ]}
+                        ]
+                    }
+                ]);
+                populateProvinces('ประจวบคีรีขันธ์');
+                populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
+            }
+
+            loadThaiAddressData();
 
             function populateProvinces(selectedProvTh = '') {
-                const provMap = new Map();
-                addressData.forEach(item => {
-                    const th = item.amphure.province.name_th;
-                    const en = item.amphure.province.name_en || th;
-                    if (!provMap.has(th)) provMap.set(th, en);
-                });
-
-                const sorted = [...provMap.entries()].sort((a, b) =>
-                    currentLang === 'th' ? a[0].localeCompare(b[0], 'th') : a[1].localeCompare(b[1], 'en')
+                const sorted = [...addressTree.values()].sort((a, b) =>
+                    currentLang === 'th' ? a.th.localeCompare(b.th, 'th') : a.en.localeCompare(b.en, 'en')
                 );
 
                 provSel.innerHTML = `<option value="">${escapeHtml(t('selectProvince'))}</option>` +
-                    sorted.map(([th, en]) => {
-                        const label = currentLang === 'th' ? th : en;
-                        return `<option value="${escapeHtml(th)}" ${th === selectedProvTh ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                    sorted.map(p => {
+                        const label = currentLang === 'th' ? p.th : p.en;
+                        return `<option value="${escapeHtml(p.th)}" ${p.th === selectedProvTh ? 'selected' : ''}>${escapeHtml(label)}</option>`;
                     }).join('');
             }
 
             function populateDistricts(provinceTh, selectedDistTh = '') {
-                const filtered = addressData.filter(item => item.amphure.province.name_th === provinceTh);
-                const distMap = new Map();
-                filtered.forEach(item => {
-                    const th = item.amphure.name_th;
-                    const en = item.amphure.name_en || th;
-                    if (!distMap.has(th)) distMap.set(th, en);
-                });
+                const pNode = addressTree.get(provinceTh);
+                if (!pNode) {
+                    distSel.innerHTML = `<option value="">${escapeHtml(t('selectDistrict'))}</option>`;
+                    subSel.innerHTML = `<option value="">${escapeHtml(t('selectSubdistrict'))}</option>`;
+                    return;
+                }
 
-                const sorted = [...distMap.entries()].sort((a, b) =>
-                    currentLang === 'th' ? a[0].localeCompare(b[0], 'th') : a[1].localeCompare(b[1], 'en')
+                const sorted = [...pNode.districts.values()].sort((a, b) =>
+                    currentLang === 'th' ? a.th.localeCompare(b.th, 'th') : a.en.localeCompare(b.en, 'en')
                 );
 
                 distSel.innerHTML = `<option value="">${escapeHtml(t('selectDistrict'))}</option>` +
-                    sorted.map(([th, en]) => {
-                        const label = currentLang === 'th' ? th : en;
-                        return `<option value="${escapeHtml(th)}" ${th === selectedDistTh ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                    sorted.map(d => {
+                        const label = currentLang === 'th' ? d.th : d.en;
+                        return `<option value="${escapeHtml(d.th)}" ${d.th === selectedDistTh ? 'selected' : ''}>${escapeHtml(label)}</option>`;
                     }).join('');
 
                 if (selectedDistTh) {
@@ -1085,24 +1200,21 @@
             }
 
             function populateSubdistricts(provinceTh, districtTh, selectedSubTh = '') {
-                const filtered = addressData.filter(item =>
-                    item.amphure.province.name_th === provinceTh && item.amphure.name_th === districtTh
-                );
-                const subMap = new Map();
-                filtered.forEach(item => {
-                    const th = item.name_th;
-                    const en = item.name_en || th;
-                    if (!subMap.has(th)) subMap.set(th, en);
-                });
+                const pNode = addressTree.get(provinceTh);
+                const dNode = pNode ? pNode.districts.get(districtTh) : null;
+                if (!dNode) {
+                    subSel.innerHTML = `<option value="">${escapeHtml(t('selectSubdistrict'))}</option>`;
+                    return;
+                }
 
-                const sorted = [...subMap.entries()].sort((a, b) =>
-                    currentLang === 'th' ? a[0].localeCompare(b[0], 'th') : a[1].localeCompare(b[1], 'en')
+                const sorted = [...dNode.subdistricts.values()].sort((a, b) =>
+                    currentLang === 'th' ? a.th.localeCompare(b.th, 'th') : a.en.localeCompare(b.en, 'en')
                 );
 
                 subSel.innerHTML = `<option value="">${escapeHtml(t('selectSubdistrict'))}</option>` +
-                    sorted.map(([th, en]) => {
-                        const label = currentLang === 'th' ? th : en;
-                        return `<option value="${escapeHtml(th)}" ${th === selectedSubTh ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                    sorted.map(s => {
+                        const label = currentLang === 'th' ? s.th : s.en;
+                        return `<option value="${escapeHtml(s.th)}" ${s.th === selectedSubTh ? 'selected' : ''}>${escapeHtml(label)}</option>`;
                     }).join('');
             }
 
@@ -1265,9 +1377,9 @@
                 }));
 
                 // ค่าที่อยู่จาก Dropdown จะเป็นชื่อจังหวัด/อำเภอ/ตำบลภาษาไทยเสมอ
-                const provVal = useTextAddress ? document.getElementById('provinceText').value.trim() : provSel.value;
-                const distVal = useTextAddress ? document.getElementById('districtText').value.trim() : distSel.value;
-                const subVal = useTextAddress ? document.getElementById('subdistrictText').value.trim() : subSel.value;
+                const provVal = provSel.value;
+                const distVal = distSel.value;
+                const subVal = subSel.value;
 
                 const payload = {
                     action: 'register',
@@ -1309,10 +1421,8 @@
                     updateAdultSummary();
                     updateChildrenSummary();
                     checkBlockedNationality();
-                    if (!useTextAddress) {
-                        provSel.value = 'ประจวบคีรีขันธ์';
-                        populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
-                    }
+                    populateProvinces('ประจวบคีรีขันธ์');
+                    populateDistricts('ประจวบคีรีขันธ์', 'เมืองประจวบคีรีขันธ์');
 
                 } catch (err) {
                     alert(err && err.message ? err.message : t('errNetwork'));
