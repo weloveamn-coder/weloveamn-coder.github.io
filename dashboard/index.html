@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ค้นหาบัตร E-Pass งานวันเด็กแห่งชาติ กองบิน 5 ประจำปี 2570</title>
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts: Prompt & Noto Sans Myanmar -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- โหลดค่าตัวแปรที่สร้างจาก GitHub Repository Secrets (config.js) และโมดูลเข้ารหัส API -->
+    <script src="../config.js"></script>
+    <script src="../crypto-helper.js"></script>
+    <script src="../epass-card.js"></script>
+
+    <style>
+        :root {
+            --rtaf-navy: #0a2540;
+            --rtaf-blue: #0056b3;
+            --sky-accent: #0ea5e9;
+        }
+
+        body {
+            font-family: 'Prompt', 'Noto Sans Myanmar', sans-serif;
+            background: linear-gradient(180deg, #dbeafe 0%, #f8fafc 45%, #f1f5f9 100%);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        body.lang-my {
+            font-family: 'Noto Sans Myanmar', 'Prompt', sans-serif;
+            line-height: 1.75;
+        }
+
+        body.lang-my .form-label,
+        body.lang-my .btn,
+        body.lang-my .badge,
+        body.lang-my .small {
+            line-height: 1.65;
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, var(--rtaf-navy) 0%, var(--rtaf-blue) 60%, var(--sky-accent) 100%);
+            color: #ffffff;
+            border-bottom-left-radius: 2rem;
+            border-bottom-right-radius: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(10, 37, 64, 0.25);
+        }
+
+        .lang-switcher {
+            background: rgba(10, 37, 64, 0.45);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 50px;
+            padding: 3px;
+            display: inline-flex;
+            gap: 2px;
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 0.3rem 0.75rem;
+            border-radius: 50px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .lang-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .lang-btn.active {
+            background: #ffffff;
+            color: var(--rtaf-navy);
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .hero-badge {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50px;
+            padding: 0.35rem 1rem;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .search-card {
+            background: #ffffff;
+            border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+            margin-top: -2rem;
+        }
+
+        .btn-rtaf {
+            background: linear-gradient(135deg, var(--rtaf-blue) 0%, var(--sky-accent) 100%);
+            border: none;
+            color: #fff;
+            font-weight: 500;
+            border-radius: 0.75rem;
+            padding: 0.8rem 1.5rem;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-rtaf:hover {
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+        }
+
+        /* บัตร E-Pass คงฟอนต์ภาษาไทยสำหรับเจ้าหน้าที่หน้างาน */
+        .ticket-box {
+            font-family: 'Prompt', sans-serif !important;
+            line-height: 1.5 !important;
+            border: 2px dashed #93c5fd;
+            background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+            border-radius: 1rem;
+        }
+
+        .ticket-notice-banner {
+            background-color: #fef3c7;
+            border: 1.5px solid #f59e0b;
+            color: #78350f;
+            border-radius: 0.65rem;
+            font-weight: 600;
+            font-size: 0.82rem;
+        }
+
+        .qrcode-holder {
+            display: inline-block;
+            padding: 12px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="hero-section pt-3 pb-5 px-3">
+        <div class="container" style="max-width: 680px;">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <a href="../index.html" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    <span data-i18n="backToRegister">กลับหน้าลงทะเบียน</span>
+                </a>
+
+                <div class="lang-switcher" role="group" aria-label="Language Switcher">
+                    <button type="button" class="lang-btn active" data-lang="th">ไทย</button>
+                    <button type="button" class="lang-btn" data-lang="en">English</button>
+                    <button type="button" class="lang-btn" data-lang="my">မြန်မာ</button>
+                </div>
+            </div>
+
+            <div class="mb-2">
+                <span class="hero-badge">
+                    <i class="bi bi-airplane-fill text-warning"></i>
+                    <span data-i18n="unitBadge">กองบิน 5 อ่าวมะนาว จ.ประจวบคีรีขันธ์</span>
+                </span>
+            </div>
+
+            <h1 class="fw-bold mb-2" style="font-size: clamp(1.35rem, 4vw, 1.95rem);">
+                <i class="bi bi-qr-code-scan text-warning me-2"></i>
+                <span data-i18n="heroTitle">ค้นหาบัตรเข้างาน (E-Pass)</span>
+            </h1>
+            <p class="mb-0 opacity-90 fw-light" data-i18n="heroSubtitle">
+                สำหรับผู้ที่ลงทะเบียนแล้วแต่ยังไม่ได้บันทึกรูปภาพบัตร E-Pass หรือต้องการแสดง QR Code หน้างาน
+            </p>
+        </div>
+    </header>
+
+    <main class="container pb-5 px-3" style="max-width: 680px;">
+        <div class="card search-card p-3 p-md-4 mb-4">
+            <form id="lookupForm" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label for="phoneInput" class="form-label fw-medium">
+                            <span data-i18n="phoneLabel">เบอร์โทรศัพท์ที่ใช้ลงทะเบียน</span> <span class="text-danger">*</span>
+                        </label>
+                        <input type="tel" class="form-control" id="phoneInput" placeholder="08XXXXXXXX" maxlength="10" pattern="[0-9]{9,10}" required>
+                        <div class="invalid-feedback" data-i18n="phoneInvalid">กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก</div>
+                    </div>
+
+                    <div class="col-md-7">
+                        <label for="queryInput" class="form-label fw-medium">
+                            <span data-i18n="queryLabel">ชื่อผู้ลงทะเบียนหลัก หรือ รหัส E-Pass</span> <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="queryInput" placeholder="เช่น สมชาย ใจดี หรือ W5-70-XXXXXX" data-i18n-placeholder="queryPlaceholder" required>
+                        <div class="invalid-feedback" data-i18n="queryInvalid">กรุณากรอกชื่อผู้ลงทะเบียนหรือรหัส E-Pass</div>
+                    </div>
+                </div>
+
+                <div class="small text-muted mt-2 mb-3">
+                    <i class="bi bi-shield-lock me-1 text-primary"></i>
+                    <span data-i18n="privacyHint">ระบบใช้เบอร์โทรศัพท์คู่กับชื่อผู้ลงทะเบียนหรือรหัส E-Pass เพื่อยืนยันตัวตนก่อนแสดงบัตร</span>
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-rtaf" id="lookupBtn">
+                        <i class="bi bi-search me-1"></i>
+                        <span data-i18n="searchBtn">ค้นหาบัตร E-Pass</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="lookupStatus" class="d-none mb-3"></div>
+        <div id="resultsContainer" class="d-flex flex-column gap-4"></div>
+
+        <footer class="text-center text-muted small mt-4" data-i18n="footerText">
+            กองบิน 5 ต.เกาะหลัก อ.เมืองประจวบคีรีขันธ์ จ.ประจวบคีรีขันธ์
+        </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        const APP_CONFIG = window.APP_CONFIG || {};
+        const GAS_SCRIPT_URL = String(APP_CONFIG.GAS_SCRIPT_URL || '').trim();
+        const GAS_API_SECRET = String(APP_CONFIG.GAS_API_SECRET || '').trim();
+
+        const I18N = {
+            th: {
+                pageTitle: 'ค้นหาบัตร E-Pass งานวันเด็กแห่งชาติ กองบิน 5 ประจำปี 2570',
+                backToRegister: 'กลับหน้าลงทะเบียน',
+                unitBadge: 'กองบิน 5 อ่าวมะนาว จ.ประจวบคีรีขันธ์',
+                heroTitle: 'ค้นหาบัตรเข้างาน (E-Pass)',
+                heroSubtitle: 'สำหรับผู้ที่ลงทะเบียนแล้วแต่ยังไม่ได้บันทึกรูปภาพบัตร E-Pass หรือต้องการแสดง QR Code หน้างาน',
+                phoneLabel: 'เบอร์โทรศัพท์ที่ใช้ลงทะเบียน',
+                phoneInvalid: 'กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก',
+                queryLabel: 'ชื่อผู้ลงทะเบียนหลัก หรือ รหัส E-Pass',
+                queryPlaceholder: 'เช่น สมชาย ใจดี หรือ W5-70-XXXXXX',
+                queryInvalid: 'กรุณากรอกชื่อผู้ลงทะเบียนหรือรหัส E-Pass',
+                privacyHint: 'ระบบใช้เบอร์โทรศัพท์คู่กับชื่อผู้ลงทะเบียนหรือรหัส E-Pass เพื่อยืนยันตัวตนก่อนแสดงบัตร',
+                searchBtn: 'ค้นหาบัตร E-Pass',
+                searchingBtn: 'กำลังค้นหาข้อมูล...',
+                downloadBtn: 'บันทึกรูปภาพบัตร E-Pass ลงเครื่อง',
+                notFound: 'ไม่พบข้อมูลบัตร E-Pass ที่ตรงกับเบอร์โทรศัพท์และชื่อ/รหัสที่ระบุ',
+                foundCount: (n) => `พบบัตร E-Pass จำนวน ${n} รายการ`,
+                errConfig: 'ยังไม่ได้ตั้งค่า GAS_SCRIPT_URL หรือ GAS_API_SECRET ในไฟล์ config.js',
+                errNetwork: 'เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย กรุณาลองใหม่อีกครั้ง',
+                footerText: 'กองบิน 5 ต.เกาะหลัก อ.เมืองประจวบคีรีขันธ์ จ.ประจวบคีรีขันธ์'
+            },
+            en: {
+                pageTitle: "Find E-Pass — National Children's Day Wing 5 (2027)",
+                backToRegister: 'Back to Registration',
+                unitBadge: 'Wing 5, Ao Manao, Prachuap Khiri Khan',
+                heroTitle: 'Find Your E-Pass',
+                heroSubtitle: 'Retrieve your QR Code if you registered earlier and did not save your E-Pass image.',
+                phoneLabel: 'Registered Phone Number',
+                phoneInvalid: 'Please enter a 9–10 digit phone number',
+                queryLabel: 'Main Registrant Name or E-Pass Code',
+                queryPlaceholder: 'e.g., Somchai Jaidee or W5-70-XXXXXX',
+                queryInvalid: 'Please enter registrant name or E-Pass code',
+                privacyHint: 'Both phone number and registrant name (or E-Pass code) are required to verify your record.',
+                searchBtn: 'Search E-Pass',
+                searchingBtn: 'Searching...',
+                downloadBtn: 'Save E-Pass Image to Device',
+                notFound: 'No matching E-Pass found for the provided phone number and name/code.',
+                foundCount: (n) => `Found ${n} E-Pass record(s)`,
+                errConfig: 'GAS_SCRIPT_URL or GAS_API_SECRET is not configured in config.js',
+                errNetwork: 'Network connection error. Please try again.',
+                footerText: 'Wing 5, Ko Lak, Mueang Prachuap Khiri Khan, Prachuap Khiri Khan'
+            },
+            my: {
+                pageTitle: 'E-Pass ရှာဖွေရန် — Wing 5 (၂၀၂၇)',
+                backToRegister: 'စာရင်းသွင်းရာသို့ ပြန်သွားရန်',
+                unitBadge: 'Wing 5 လေတပ်စခန်း၊ အောင်မနော၊ ပရာကျွတ်ခီရီခန်',
+                heroTitle: 'ဝင်ခွင့် E-Pass ရှာဖွေရန်',
+                heroSubtitle: 'စာရင်းသွင်းပြီးသားဖြစ်သော်လည်း E-Pass ပုံ မသိမ်းဆည်းရသေးသူများအတွက် QR Code ပြန်လည်ရှာဖွေနိုင်ပါသည်။',
+                phoneLabel: 'စာရင်းသွင်းခဲ့သော ဖုန်းနံပါတ်',
+                phoneInvalid: 'ကျေးဇူးပြု၍ ဂဏန်း ၉-၁၀ လုံးပါ ဖုန်းနံပါတ် ဖြည့်ပါ',
+                queryLabel: 'အဓိက စာရင်းသွင်းသူ အမည် သို့မဟုတ် E-Pass ကုဒ်',
+                queryPlaceholder: 'ဥပမာ - U Aung Kyaw သို့မဟုတ် W5-70-XXXXXX',
+                queryInvalid: 'ကျေးဇူးပြု၍ အမည် သို့မဟုတ် E-Pass ကုဒ် ဖြည့်ပါ',
+                privacyHint: 'ကိုယ်ရေးအချက်အလက် လုံခြုံရေးအတွက် ဖုန်းနံပါတ်နှင့် အမည် (သို့မဟုတ် E-Pass ကုဒ်) နှစ်မျိုးလုံး ဖြည့်သွင်းရပါမည်။',
+                searchBtn: 'E-Pass ရှာဖွေရန်',
+                searchingBtn: 'ရှာဖွေနေပါသည်...',
+                downloadBtn: 'E-Pass လက်မှတ်ပုံကို ဖုန်းထဲသို့ သိမ်းဆည်းရန်',
+                notFound: 'ထည့်သွင်းထားသော ဖုန်းနံပါတ်နှင့် အမည်/ကုဒ်တို့နှင့် ကိုက်ညီသော E-Pass မတွေ့ပါ။',
+                foundCount: (n) => `E-Pass လက်မှတ် ${n} ခု တွေ့ရှိပါသည်`,
+                errConfig: 'config.js တွင် GAS_SCRIPT_URL သို့မဟုတ် GAS_API_SECRET မသတ်မှတ်ရသေးပါ',
+                errNetwork: 'ကွန်ရက်ချိတ်ဆက်မှု အမှားအယွင်း ဖြစ်ပေါ်နေပါသည်။ ကျေးဇူးပြု၍ ထပ်မံကြိုးစားပါ။',
+                footerText: 'Wing 5 လေတပ်စခန်း၊ ကော့လပ်၊ မြို့နယ် ပရာကျွတ်ခီရီခန်'
+            }
+        };
+
+        let currentLang = localStorage.getItem('wing5_reg_lang') || 'th';
+        if (!I18N[currentLang]) currentLang = 'th';
+
+        function t(key) {
+            return (I18N[currentLang] && I18N[currentLang][key]) || I18N.th[key] || key;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function applyLanguage(lang) {
+            if (!I18N[lang]) return;
+            currentLang = lang;
+            localStorage.setItem('wing5_reg_lang', lang);
+
+            document.documentElement.lang = lang;
+            document.title = t('pageTitle');
+            document.body.classList.toggle('lang-my', lang === 'my');
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const val = t(el.getAttribute('data-i18n'));
+                if (typeof val === 'string') el.textContent = val;
+            });
+
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const val = t(el.getAttribute('data-i18n-placeholder'));
+                if (typeof val === 'string') el.placeholder = val;
+            });
+        }
+
+        function normalizeLookupRecords(res) {
+            const rawList = Array.isArray(res.records)
+                ? res.records
+                : (res.epass_id || res.record ? [res.record || res] : []);
+
+            return rawList
+                .filter(item => item && (item.epass_id || (item.summary && item.summary.epass_id)))
+                .map(item => {
+                    const summary = item.summary ? item.summary : {
+                        parent_name: item.parent_name,
+                        nationality: item.nationality,
+                        phone: item.phone,
+                        province: item.province,
+                        district: item.district,
+                        subdistrict: item.subdistrict,
+                        address_text: item.address_text,
+                        vehicle_plate: item.vehicle_plate,
+                        total_adults: item.total_adults,
+                        total_male: item.total_male !== undefined ? item.total_male : item.total_adult_male,
+                        total_female: item.total_female !== undefined ? item.total_female : item.total_adult_female,
+                        children_count: item.children_count,
+                        followers_text: item.followers_text || item.followers_summary,
+                        children_text: item.children_text || item.children_summary,
+                        checkin_status: item.checkin_status,
+                        gift_status: item.gift_status
+                    };
+                    const epassId = item.epass_id || summary.epass_id;
+                    return {
+                        epass_id: epassId,
+                        _addressText: window.Wing5EPass.formatAddress(summary, item._addressText),
+                        summary: summary
+                    };
+                });
+        }
+
+        function renderFoundTickets(tickets) {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = '';
+
+            tickets.forEach((ticket, idx) => {
+                const s = ticket.summary;
+                const qrBoxId = `lookupQrBox_${idx}`;
+                const card = document.createElement('div');
+                card.className = 'card border-0 rounded-4 shadow-sm p-3 p-md-4';
+
+                const checkinBadge = s.checkin_status
+                    ? `<span class="badge ${s.checkin_status === 'เข้างานแล้ว' ? 'bg-success' : 'bg-secondary'} me-1">${escapeHtml(s.checkin_status)}</span>`
+                    : '';
+                const giftBadge = s.gift_status
+                    ? `<span class="badge ${s.gift_status === 'รับแล้ว' ? 'bg-warning text-dark' : 'bg-light text-muted border'}">${escapeHtml(s.gift_status)}</span>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="ticket-box p-3 text-center" lang="th">
+                        <div class="small text-primary fw-semibold">บัตรลงทะเบียนงานวันเด็ก กองบิน 5 ประจำปี 2570</div>
+                        <h3 class="fw-bold my-1 text-dark">${escapeHtml(ticket.epass_id)}</h3>
+                        ${(checkinBadge || giftBadge) ? `<div class="mb-2">${checkinBadge}${giftBadge}</div>` : ''}
+
+                        <div class="my-3">
+                            <div id="${qrBoxId}" class="qrcode-holder"></div>
+                        </div>
+
+                        <div class="text-start bg-white rounded-3 p-3 border small">
+                            <div class="mb-1"><strong>ผู้ลงทะเบียน:</strong> ${escapeHtml(s.parent_name || '-')} (${escapeHtml(s.nationality || '-')})</div>
+                            <div class="mb-1"><strong>เบอร์โทร:</strong> ${escapeHtml(s.phone || '-')}</div>
+                            <div class="mb-1"><strong>ภูมิลำเนา:</strong> ${escapeHtml(ticket._addressText)}</div>
+                            <div class="mb-1"><strong>ทะเบียนรถ:</strong> ${escapeHtml(s.vehicle_plate || '-')}</div>
+                            <div class="mb-1"><strong>ผู้เข้าร่วมทั้งหมด:</strong> ผู้ใหญ่ ${Number(s.total_adults || 0)} คน (ชาย ${Number(s.total_male || 0)}, หญิง ${Number(s.total_female || 0)}) | เด็ก ${Number(s.children_count || 0)} คน</div>
+                            <div class="mb-1"><strong>รายชื่อผู้ติดตาม:</strong> ${escapeHtml(s.followers_text || '-')}</div>
+                            <div><strong>รายชื่อเด็ก:</strong> ${escapeHtml(s.children_text || '-')}</div>
+                        </div>
+
+                        <div class="ticket-notice-banner mt-2 py-2 px-2 text-center">
+                            <i class="bi bi-qr-code-scan me-1"></i>แสดง QR Code นี้ต่อเจ้าหน้าที่จุดคัดกรองหน้างาน หรือจุดรับของรางวัล
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-3">
+                        <button type="button" class="btn btn-success fw-medium download-epass-btn">
+                            <i class="bi bi-download me-1"></i>
+                            <span data-i18n="downloadBtn">${escapeHtml(t('downloadBtn'))}</span>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(card);
+
+                const qrBoxEl = document.getElementById(qrBoxId);
+                window.Wing5EPass.renderQrCode(qrBoxEl, ticket.epass_id, 180);
+
+                card.querySelector('.download-epass-btn').addEventListener('click', () => {
+                    window.Wing5EPass.downloadTicketPng(ticket, qrBoxEl);
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyLanguage(currentLang);
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+            });
+
+            const phoneInput = document.getElementById('phoneInput');
+            phoneInput.addEventListener('input', function () {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+
+            const form = document.getElementById('lookupForm');
+            const lookupBtn = document.getElementById('lookupBtn');
+            const statusEl = document.getElementById('lookupStatus');
+            const resultsContainer = document.getElementById('resultsContainer');
+
+            function showStatus(type, msg) {
+                statusEl.className = `alert alert-${type} mb-3`;
+                statusEl.textContent = msg;
+                statusEl.classList.remove('d-none');
+            }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                statusEl.classList.add('d-none');
+
+                if (!form.checkValidity()) {
+                    e.stopPropagation();
+                    form.classList.add('was-validated');
+                    return;
+                }
+
+                if (!GAS_SCRIPT_URL || GAS_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID') ||
+                    !GAS_API_SECRET || GAS_API_SECRET.includes('change_this')) {
+                    showStatus('danger', t('errConfig'));
+                    return;
+                }
+
+                const phone = phoneInput.value.trim();
+                const query = document.getElementById('queryInput').value.trim();
+
+                lookupBtn.disabled = true;
+                lookupBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${escapeHtml(t('searchingBtn'))}`;
+                resultsContainer.innerHTML = '';
+
+                try {
+                    const res = await window.Wing5Api.postEncryptedWithRetry(GAS_SCRIPT_URL, GAS_API_SECRET, {
+                        action: 'lookupPass',
+                        phone: phone,
+                        query: query
+                    });
+
+                    if (!res || res.status !== 'success') {
+                        showStatus('warning', (res && res.message) ? res.message : t('notFound'));
+                        return;
+                    }
+
+                    const tickets = normalizeLookupRecords(res);
+                    if (tickets.length === 0) {
+                        showStatus('warning', t('notFound'));
+                        return;
+                    }
+
+                    showStatus('success', t('foundCount')(tickets.length));
+                    renderFoundTickets(tickets);
+                } catch (err) {
+                    showStatus('danger', (err && err.message) ? err.message : t('errNetwork'));
+                } finally {
+                    lookupBtn.disabled = false;
+                    lookupBtn.innerHTML = `<i class="bi bi-search me-1"></i> <span data-i18n="searchBtn">${escapeHtml(t('searchBtn'))}</span>`;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -85,7 +85,7 @@
             <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <h6 class="fw-bold mb-0"><i class="bi bi-airplane-fill text-warning me-1"></i> จุดคัดกรองเข้างาน วันเด็ก กองบิน 5</h6>
-                    <small class="opacity-75"><i class="bi bi-shield-check me-1"></i>โหมดเจ้าหน้าที่สแกนเข้างาน (Check-in)</small>
+                    <small class="opacity-75"><i class="bi bi-shield-check me-1"></i>โหมดเจ้าหน้าที่สแกนเข้างาน • สแกนสำเร็จเครื่องนี้: <strong id="localScanCount" class="text-warning">0</strong> รายการ</small>
                 </div>
                 <div class="d-flex gap-2">
                     <button class="btn btn-sm btn-outline-light" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> ออกจากระบบ</button>
@@ -102,6 +102,11 @@
                 </div>
                 <h5 class="fw-bold mb-3">สแกน E-Pass เพื่อบันทึกเข้างาน</h5>
 
+                <div class="input-group input-group-sm mb-3" style="max-width: 360px; margin: 0 auto;">
+                    <span class="input-group-text bg-light"><i class="bi bi-geo-alt-fill text-primary"></i></span>
+                    <input type="text" class="form-control" id="stationInput" placeholder="ชื่อจุดปฏิบัติงาน (เช่น ประตู 1)">
+                </div>
+
                 <div class="mb-3">
                     <button class="btn btn-success btn-sm px-4" id="startCameraBtn"><i class="bi bi-camera-video me-1"></i> เปิดกล้องสแกน</button>
                     <button class="btn btn-secondary btn-sm px-4 d-none" id="stopCameraBtn"><i class="bi bi-stop-circle me-1"></i> ปิดกล้อง</button>
@@ -110,7 +115,7 @@
                 <div id="qrReader" class="mb-3"></div>
 
                 <div class="input-group input-group-sm mb-3" style="max-width: 360px; margin: 0 auto;">
-                    <input type="text" class="form-control text-uppercase" id="manualCodeInput" placeholder="หรือกรอกรหัส W5-70-XXXXXX">
+                    <input type="text" class="form-control text-uppercase" id="manualCodeInput" placeholder="หรือกรอกรหัส W5-70-XXXXXX" autocomplete="off">
                     <button class="btn btn-primary" id="manualScanBtn">ตรวจสอบ</button>
                 </div>
 
@@ -131,10 +136,22 @@
 
         let authToken = sessionStorage.getItem('w5_admin_token') || '';
         let html5QrScanner = null;
+        let isProcessingScan = false;
+        let sessionSuccessCount = 0;
+
+        const stationInput = document.getElementById('stationInput');
+        stationInput.value = localStorage.getItem('w5_scan_station') || '';
+        stationInput.addEventListener('change', () => {
+            localStorage.setItem('w5_scan_station', stationInput.value.trim());
+        });
 
         // ส่งและรับข้อมูล API แบบเข้ารหัส AES-256-CBC + HMAC-SHA256
         async function callGasApi(payload) {
             return window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, payload);
+        }
+
+        async function callGasApiWithRetry(payload, maxRetries = 2) {
+            return window.Wing5Api.postEncryptedWithRetry(GAS_SCRIPT_URL, GAS_API_SECRET, payload, maxRetries);
         }
 
         function playBeep(success = true) {
@@ -166,6 +183,7 @@
         function showScannerView() {
             document.getElementById('loginSection').classList.add('d-none');
             document.getElementById('scannerApp').classList.remove('d-none');
+            document.getElementById('manualCodeInput').focus();
         }
 
         function logoutStaff(reason = '') {
@@ -260,12 +278,19 @@
             html5QrScanner.start(
                 { facingMode: 'environment' },
                 { fps: 10, qrbox: { width: 240, height: 240 } },
-                (decodedText) => {
-                    html5QrScanner.pause();
-                    processScan(decodedText);
+                async (decodedText) => {
+                    if (isProcessingScan) return;
+                    isProcessingScan = true;
+                    try { html5QrScanner.pause(true); } catch (e) {}
+
+                    await processScan(decodedText);
+
                     setTimeout(() => {
-                        if (html5QrScanner) html5QrScanner.resume();
-                    }, 2500);
+                        isProcessingScan = false;
+                        try {
+                            if (html5QrScanner) html5QrScanner.resume();
+                        } catch (e) {}
+                    }, 1600);
                 }
             ).then(() => {
                 document.getElementById('startCameraBtn').classList.add('d-none');
@@ -284,30 +309,42 @@
             }
         });
 
-        document.getElementById('manualScanBtn').addEventListener('click', () => {
-            const code = document.getElementById('manualCodeInput').value.trim();
-            if (code) processScan(code);
-        });
+        function triggerManualScan() {
+            if (isProcessingScan) return;
+            const input = document.getElementById('manualCodeInput');
+            const code = input.value.trim();
+            if (!code) return;
+            isProcessingScan = true;
+            processScan(code).finally(() => {
+                isProcessingScan = false;
+                input.value = '';
+                input.focus();
+            });
+        }
+
+        document.getElementById('manualScanBtn').addEventListener('click', triggerManualScan);
 
         document.getElementById('manualCodeInput').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                document.getElementById('manualScanBtn').click();
+                triggerManualScan();
             }
         });
 
         async function processScan(epassId) {
             const mode = 'checkin';
+            const station = stationInput.value.trim() || 'จุดคัดกรองเข้างาน';
             const resultCard = document.getElementById('scanResultCard');
             resultCard.style.display = 'block';
-            resultCard.innerHTML = '<div class="alert alert-info">กำลังตรวจสอบรหัส ' + escapeHtml(epassId) + '...</div>';
+            resultCard.innerHTML = '<div class="alert alert-info py-2 mb-0"><span class="spinner-border spinner-border-sm me-2"></span>กำลังตรวจสอบรหัส <strong>' + escapeHtml(epassId) + '</strong>...</div>';
 
             try {
-                const res = await callGasApi({
+                const res = await callGasApiWithRetry({
                     action: 'scan',
                     token: authToken,
                     epass_id: epassId,
-                    mode: mode
+                    mode: mode,
+                    station: station
                 });
 
                 if (isUnauthorizedResponse(res)) {
@@ -317,6 +354,9 @@
 
                 if (res.status === 'success') {
                     playBeep(true);
+                    sessionSuccessCount++;
+                    document.getElementById('localScanCount').textContent = sessionSuccessCount.toLocaleString();
+
                     const r = res.record;
                     resultCard.innerHTML = `
                         <div class="alert alert-success border-success">
@@ -344,7 +384,8 @@
                     resultCard.innerHTML = `<div class="alert alert-warning">${escapeHtml(res.message)}</div>`;
                 }
             } catch (err) {
-                resultCard.innerHTML = '<div class="alert alert-danger">เกิดข้อผิดพลาดในการเชื่อมต่อ</div>';
+                playBeep(false);
+                resultCard.innerHTML = '<div class="alert alert-danger">ระบบมีผู้ใช้งานหนาแน่นหรือขาดการเชื่อมต่อ กรุณาสแกนใหม่อีกครั้ง</div>';
             }
         }
 

@@ -437,8 +437,27 @@
         return decryptEnvelope(rawJson, secret);
     }
 
+    async function postEncryptedWithRetry(url, secret, payloadObj, maxRetries = 2) {
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+                const res = await postEncrypted(url, secret, payloadObj);
+                if (res && res.status === 'error' && res.message && res.message.includes('หนาแน่น') && attempt < maxRetries) {
+                    const waitMs = 450 + Math.floor(Math.random() * 650);
+                    await new Promise(r => setTimeout(r, waitMs));
+                    continue;
+                }
+                return res;
+            } catch (err) {
+                if (attempt === maxRetries) throw err;
+                const waitMs = 500 + Math.floor(Math.random() * 800);
+                await new Promise(r => setTimeout(r, waitMs));
+            }
+        }
+    }
+
     global.Wing5Api = {
         postEncrypted: postEncrypted,
+        postEncryptedWithRetry: postEncryptedWithRetry,
         encryptEnvelope: encryptEnvelope,
         decryptEnvelope: decryptEnvelope
     };
