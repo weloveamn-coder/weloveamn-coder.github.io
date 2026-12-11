@@ -18,15 +18,23 @@
         return parts.length > 0 ? parts.join(' ') : '-';
     }
 
+    function cleanVehiclePart(val) {
+        const str = String(val || '').trim();
+        return (!str || str === '-') ? '' : str;
+    }
+
     function formatVehicle(summary) {
         if (!summary) return '-';
         const parts = [];
-        if (summary.vehicle_type) parts.push(String(summary.vehicle_type).trim());
-        if (summary.vehicle_brand) parts.push(String(summary.vehicle_brand).trim());
-        if (summary.vehicle_color) parts.push('สี' + String(summary.vehicle_color).trim().replace(/^สี/, ''));
-        if (summary.vehicle_plate) parts.push('ทะเบียน ' + String(summary.vehicle_plate).trim());
-        const clean = parts.filter(Boolean);
-        return clean.length > 0 ? clean.join(' • ') : '-';
+        const vType = cleanVehiclePart(summary.vehicle_type);
+        const vBrand = cleanVehiclePart(summary.vehicle_brand);
+        const vColor = cleanVehiclePart(summary.vehicle_color);
+        const vPlate = cleanVehiclePart(summary.vehicle_plate);
+        if (vType) parts.push(vType);
+        if (vBrand) parts.push(vBrand);
+        if (vColor) parts.push('สี' + vColor.replace(/^สี/, ''));
+        if (vPlate) parts.push('ทะเบียน ' + vPlate);
+        return parts.length > 0 ? parts.join(' • ') : '-';
     }
 
     function renderQrCode(containerEl, epassId, size) {

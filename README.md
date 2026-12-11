@@ -68,10 +68,10 @@ function handleLookupPass(payload) {
         subdistrict: String(r[10] || ''),
         district: String(r[11] || ''),
         province: String(r[12] || ''),
-        vehicle_plate: String(r[13] || '-'),
-        vehicle_type: '',   // เพิ่มตามคอลัมน์จริงใน Code.gs
-        vehicle_brand: '',  // เพิ่มตามคอลัมน์จริงใน Code.gs
-        vehicle_color: '',  // เพิ่มตามคอลัมน์จริงใน Code.gs
+        vehicle_plate: String(r[13] || '').replace(/^'/, '') === '-' ? '' : String(r[13] || '').replace(/^'/, ''),
+        vehicle_type: String(r[22] || '').replace(/^'/, '') === '-' ? '' : String(r[22] || '').replace(/^'/, ''),
+        vehicle_brand: String(r[23] || '').replace(/^'/, '') === '-' ? '' : String(r[23] || '').replace(/^'/, ''),
+        vehicle_color: String(r[24] || '').replace(/^'/, '') === '-' ? '' : String(r[24] || '').replace(/^'/, ''),
         children_count: Number(r[14] || 0),
         children_text: String(r[15] || '-'),
         checkin_status: String(r[16] || 'ยังไม่เข้างาน'),
