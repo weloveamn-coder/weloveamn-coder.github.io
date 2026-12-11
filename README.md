@@ -1,14 +1,17 @@
 # ระบบลงทะเบียนงานวันเด็กแห่งชาติ กองบิน 5 ประจำปี 2570
-*(ฉบับ HTML + GitHub Repository Secrets + End-to-End API Encryption)*
+*(Static HTML + GitHub Repository Secrets + Google Apps Script Backend)*
 
 ## โครงสร้างไฟล์ในชุดนี้
-- `index.html` — หน้าลงทะเบียนสำหรับประชาชน (อัปโหลดขึ้น GitHub)
-- `dashboard/index.html` — หน้าผู้ดูแลระบบ (อัปโหลดขึ้น GitHub)
-- `crypto-helper.js` — โมดูลเข้ารหัสรับ-ส่งข้อมูล API ด้วย **AES-256-CBC + HMAC-SHA256 (Encrypt-then-MAC)** พร้อม Anti-Replay (อัปโหลดขึ้น GitHub)
-- `config.example.js` — ไฟล์ตัวอย่างการตั้งค่าสำหรับทดสอบบนเครื่องตัวเอง (อัปโหลดขึ้น GitHub)
-- `.gitignore` — ป้องกันไฟล์ `config.js` ที่มีค่าจริงหลุดขึ้น GitHub (อัปโหลดขึ้น GitHub)
-- `.nojekyll` — ปิด Jekyll บน GitHub Pages (อัปโหลดขึ้น GitHub)
-- `.github/workflows/deploy.yml` — GitHub Actions ดึงค่าจาก Repository Secrets มาสร้าง `config.js` อัตโนมัติ (อัปโหลดขึ้น GitHub)
+- `index.html` — หน้าลงทะเบียนสำหรับประชาชน (รองรับ 3 ภาษา: ไทย / อังกฤษ / เมียนมา พร้อมออกบัตร E-Pass และดาวน์โหลดเป็น PNG)
+- `dashboard/index.html` — หน้าค้นหาบัตร E-Pass สำหรับประชาชนทั่วไป (ไม่ต้องเข้าสู่ระบบ ใช้เบอร์โทรศัพท์คู่กับชื่อผู้ลงทะเบียนหรือรหัส E-Pass เพื่อค้นหาและดาวน์โหลดบัตรย้อนหลัง)
+- `admin_dashboard/index.html` — หน้าผู้ดูแลระบบ (เข้าสู่ระบบด้วย `ADMIN_PASSWORD`, ดูภาพรวมสถิติ, ค้นหา/แสดง QR, Export Excel CSV, สุ่มจับฉลากหน้างาน และสแกนเข้างาน/รับของรางวัล)
+- `checkin/index.html` — หน้าจุดสแกนคัดกรองเข้างานหน้างานความเร็วสูงสำหรับเจ้าหน้าที่ (Check-in เท่านั้น ลดภาระ Server)
+- `epass-card.js` — โมดูลร่วมสำหรับแสดง QR Code และสร้างภาพบัตร E-Pass (PNG)
+- `crypto-helper.js` — โมดูลรับ-ส่งข้อมูล API ด้วย **AES-256-CBC + HMAC-SHA256 (Encrypt-then-MAC)** พร้อม Anti-Replay และ Auto-Retry
+- `config.example.js` — ไฟล์ตัวอย่างการตั้งค่าสำหรับทดสอบบนเครื่องตัวเอง
+- `.gitignore` — ป้องกันไฟล์ `config.js` ที่มีค่าจริงหลุดขึ้น GitHub
+- `.nojekyll` — ปิด Jekyll บน GitHub Pages
+- `.github/workflows/build.yml` — GitHub Actions ดึงค่าจาก Repository Secrets มาสร้าง `config.js` และ Deploy ขึ้น GitHub Pages อัตโนมัติ
 - `Code.gs` — โค้ด Google Apps Script (**ไม่ต้องอัปโหลดขึ้น GitHub** ให้นำไปวางใน Apps Script)
 
 ---
@@ -17,11 +20,71 @@
 
 ### ขั้นตอนที่ 1: ตั้งค่า Google Apps Script (`Code.gs`)
 1. เปิด Google Sheets > เมนู **ส่วนขยาย (Extensions) > Apps Script** นำโค้ดจากไฟล์ `Code.gs` ไปวางทับทั้งหมดแล้วกดบันทึก
-2. เลือกฟังก์ชัน `setupSystem` แล้วกด **เรียกใช้ (Run)** 1 ครั้ง เพื่อสร้างชีตทั้ง 4 แท็บอัตโนมัติ
-3. ไปที่ **การตั้งค่าโปรเจกต์ (Project Settings)** เลื่อนลงล่างสุดตรง **คุณสมบัติสคริปต์ (Script Properties)** ตั้งค่า 2 รายการ:
+2. ตรวจสอบให้แน่ใจว่า `Code.gs` รองรับ `action: 'lookupPass'` สำหรับหน้าค้นหาบัตร E-Pass (`dashboard/index.html`) โดยต้องตรวจสอบทั้ง `phone` และ `query` (ชื่อผู้ลงทะเบียนหลัก หรือ `epass_id`) ให้ตรงกันก่อนคืนข้อมูลเฉพาะรายการนั้น (ดูตัวอย่างโค้ดด้านล่าง)
+3. เลือกฟังก์ชัน `setupSystem` แล้วกด **เรียกใช้ (Run)** 1 ครั้ง เพื่อสร้างชีตอัตโนมัติ
+4. ไปที่ **การตั้งค่าโปรเจกต์ (Project Settings)** > **คุณสมบัติสคริปต์ (Script Properties)** ตั้งค่า 2 รายการ:
    - `GAS_API_SECRET` — รหัสลับสำหรับเข้ารหัสและลงลายเซ็น API (เช่น `w5_rtaf_2570_secret_987654`)
-   - `ADMIN_PASSWORD` — รหัสผ่านสำหรับเข้าหน้า Dashboard (เช่น `Wing5@Admin2570!`)
-4. กด **ทำให้ใช้งานได้ (Deploy) > รายการใหม่ (New deployment)** ประเภท **เว็บแอป (Web app)** (สิทธิ์เข้าถึง: *ทุกคน / Anyone*) แล้วคัดลอก **Web app URL** ที่ลงท้ายด้วย `/exec`
+   - `ADMIN_PASSWORD` — รหัสผ่านสำหรับเข้าหน้า `admin_dashboard/` และ `checkin/` (เช่น `Wing5@Admin2570!`)
+5. กด **ทำให้ใช้งานได้ (Deploy) > รายการใหม่ (New deployment)** ประเภท **เว็บแอป (Web app)** (สิทธิ์เข้าถึง: *ทุกคน / Anyone*) แล้วคัดลอก **Web app URL** ที่ลงท้ายด้วย `/exec`
+
+#### ตัวอย่างฟังก์ชัน `handleLookupPass` สำหรับเพิ่มใน `Code.gs`
+หน้า `dashboard/index.html` จะส่ง Payload `{ action: 'lookupPass', phone: '...', query: '...' }` มาที่ `doPost`:
+
+```javascript
+function handleLookupPass(payload) {
+  const phone = String(payload.phone || '').replace(/[^0-9]/g, '');
+  const query = String(payload.query || '').trim().toLowerCase();
+  if (!phone || !query) {
+    return { status: 'error', message: 'กรุณาระบุเบอร์โทรศัพท์และชื่อผู้ลงทะเบียนหรือรหัส E-Pass' };
+  }
+
+  // อ่านข้อมูลจากชีต Registrations (ปรับชื่อชีตและ index คอลัมน์ให้ตรงกับ Code.gs ของท่าน)
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Registrations');
+  const rows = sheet.getDataRange().getValues();
+  const matches = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    // ตัวอย่างสมมติคอลัมน์ — ปรับให้ตรงกับลำดับคอลัมน์ในชีตของท่าน
+    const rowEpass = String(r[1] || '').trim();
+    const rowParent = String(r[2] || '').trim();
+    const rowPhone = String(r[3] || '').replace(/[^0-9]/g, '');
+
+    if (rowPhone !== phone) continue;
+    const matchByCode = rowEpass.toLowerCase() === query;
+    const matchByName = rowParent.toLowerCase().indexOf(query) !== -1;
+    if (!matchByCode && !matchByName) continue;
+
+    matches.push({
+      epass_id: rowEpass,
+      summary: {
+        parent_name: rowParent,
+        phone: rowPhone,
+        nationality: String(r[4] || '-'),
+        total_male: Number(r[6] || 0) + (String(r[5]) === 'ชาย' ? 1 : 0),
+        total_female: Number(r[7] || 0) + (String(r[5]) === 'หญิง' ? 1 : 0),
+        total_adults: Number(r[8] || 1),
+        followers_text: String(r[9] || '-'),
+        subdistrict: String(r[10] || ''),
+        district: String(r[11] || ''),
+        province: String(r[12] || ''),
+        vehicle_plate: String(r[13] || '-'),
+        children_count: Number(r[14] || 0),
+        children_text: String(r[15] || '-'),
+        checkin_status: String(r[16] || 'ยังไม่เข้างาน'),
+        gift_status: String(r[18] || 'ยังไม่รับ')
+      }
+    });
+  }
+
+  if (matches.length === 0) {
+    return { status: 'error', message: 'ไม่พบข้อมูลบัตร E-Pass ที่ตรงกับข้อมูลที่ระบุ' };
+  }
+  return { status: 'success', records: matches };
+}
+```
+
+---
 
 ### ขั้นตอนที่ 2: เพิ่ม Repository Secrets บน GitHub
 1. ไปที่ Repository บน GitHub > **Settings** > **Secrets and variables** > **Actions**
@@ -32,3 +95,12 @@
 ### ขั้นตอนที่ 3: อัปโหลดขึ้น GitHub และเปิด GitHub Pages
 1. อัปโหลดทุกไฟล์ **ยกเว้น `Code.gs`** ขึ้น Branch `main`
 2. ไปที่ **Settings > Pages** เลือก Source เป็น **GitHub Actions**
+
+---
+
+## หมายเหตุด้านความปลอดภัย (Security Notes)
+- เนื่องจาก GitHub Pages เป็น Static Hosting ไฟล์ `config.js` ที่สร้างขึ้นตอน Build จะถูกโหลดไปยังเบราว์เซอร์ของผู้ใช้งานทุกคน ดังนั้น `GAS_API_SECRET` ใน `config.js` จึงไม่สามารถใช้เป็นความลับเพื่อยืนยันตัวตนฝั่ง Client ได้อย่างแท้จริง
+- การป้องกันที่สำคัญควรทำที่ฝั่งเซิร์ฟเวอร์ (`Code.gs` หรือ Reverse Proxy เช่น Cloudflare Workers):
+  1. ตรวจสอบข้อมูลและเงื่อนไขทั้งหมด (เช่น สัญชาติ, รูปแบบเบอร์โทร) ซ้ำใน `Code.gs`
+  2. ใช้ Session Token แบบสุ่มที่มีเวลาหมดอายุ (ผ่าน `CacheService`) และจำกัดความถี่การลองรหัสผ่านผิด (Rate Limiting) สำหรับ Endpoint ของเจ้าหน้าที่
+  3. ใช้ CAPTCHA (เช่น Cloudflare Turnstile) ร่วมกับการตรวจสอบ Token ฝั่งเซิร์ฟเวอร์ หรือวาง Cloudflare Worker คั่นหน้า GAS เพื่อเก็บ `GAS_SCRIPT_URL` และ `GAS_API_SECRET` ไว้ฝั่ง Server เท่านั้น

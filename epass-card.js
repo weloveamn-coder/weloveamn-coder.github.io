@@ -1,0 +1,253 @@
+/**
+ * ============================================================================
+ * โมดูลช่วยแสดง QR Code และสร้างไฟล์รูปภาพบัตร E-Pass (PNG)
+ * ใช้ร่วมกันระหว่างหน้าลงทะเบียน (index.html) และหน้าค้นหาบัตร (dashboard/index.html)
+ * ============================================================================
+ */
+(function (global) {
+    'use strict';
+
+    function formatAddress(summary, fallbackText) {
+        if (fallbackText) return String(fallbackText);
+        if (!summary) return '-';
+        if (summary.address_text) return String(summary.address_text);
+        const parts = [];
+        if (summary.subdistrict) parts.push('ต.' + summary.subdistrict);
+        if (summary.district) parts.push('อ.' + summary.district);
+        if (summary.province) parts.push('จ.' + summary.province);
+        return parts.length > 0 ? parts.join(' ') : '-';
+    }
+
+    function renderQrCode(containerEl, epassId, size) {
+        if (!containerEl || typeof global.QRCode !== 'function') return;
+        const qrSize = size || 180;
+        containerEl.innerHTML = '';
+        new global.QRCode(containerEl, {
+            text: String(epassId || ''),
+            width: qrSize,
+            height: qrSize,
+            colorDark: '#0a2540',
+            colorLight: '#ffffff',
+            correctLevel: global.QRCode.CorrectLevel.H
+        });
+    }
+
+    function drawRoundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+    }
+
+    function wrapValueLines(c, text, firstLineMaxW, nextLineMaxW, regularFont) {
+        c.font = regularFont;
+        const lines = [];
+        let currentLine = '';
+        let maxW = firstLineMaxW;
+
+        for (const ch of String(text)) {
+            const testLine = currentLine + ch;
+            if (c.measureText(testLine).width > maxW && currentLine.length > 0) {
+                lines.push(currentLine.trimEnd());
+                currentLine = ch === ' ' ? '' : ch;
+                maxW = nextLineMaxW;
+            } else {
+                currentLine = testLine;
+            }
+        }
+        if (currentLine) {
+            lines.push(currentLine);
+        }
+        return lines.length > 0 ? lines : ['-'];
+    }
+
+    async function downloadTicketPng(ticketData, qrContainerEl) {
+        if (!ticketData || !qrContainerEl) return;
+        const qrSource = qrContainerEl.querySelector('canvas') || qrContainerEl.querySelector('img');
+        if (!qrSource) return;
+
+        if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+        }
+
+        const summary = ticketData.summary || {};
+        const scale = 2;
+        const logicalW = 540;
+        const outerPad = 24;
+        const cardX = outerPad;
+        const cardY = outerPad;
+        const cardW = logicalW - outerPad * 2;
+        const cardR = 16;
+
+        const qrBoxSize = 208;
+        const qrBoxX = (logicalW - qrBoxSize) / 2;
+        const qrBoxY = cardY + 96;
+
+        const innerX = cardX + 20;
+        const innerY = qrBoxY + qrBoxSize + 22;
+        const innerW = cardW - 40;
+        const innerPadX = 18;
+        const innerPadY = 18;
+        const innerR = 12;
+        const contentMaxW = innerW - innerPadX * 2;
+
+        const fontFamily = "'Prompt', Tahoma, sans-serif";
+        const boldFont = `700 14.5px ${fontFamily}`;
+        const regularFont = `400 14.5px ${fontFamily}`;
+        const lineHeight = 23;
+        const itemGap = 6;
+
+        const addressText = formatAddress(summary, ticketData._addressText);
+        const totalAdults = Number(summary.total_adults || 0);
+        const totalMale = Number(summary.total_male || 0);
+        const totalFemale = Number(summary.total_female || 0);
+        const childrenCount = Number(summary.children_count || 0);
+
+        const details = [
+            { label: 'ผู้ลงทะเบียน: ', value: `${summary.parent_name || '-'} (${summary.nationality || '-'})` },
+            { label: 'เบอร์โทร: ', value: String(summary.phone || '-') },
+            { label: 'ภูมิลำเนา: ', value: addressText },
+            { label: 'ทะเบียนรถ: ', value: String(summary.vehicle_plate || '-') },
+            {
+                label: 'ผู้เข้าร่วมทั้งหมด: ',
+                value: `ผู้ใหญ่ ${totalAdults} คน (ชาย ${totalMale}, หญิง ${totalFemale}) | เด็ก ${childrenCount} คน`
+            },
+            { label: 'รายชื่อผู้ติดตาม: ', value: String(summary.followers_text || '-') },
+            { label: 'รายชื่อเด็ก: ', value: String(summary.children_text || '-') }
+        ];
+
+        const measureCanvas = document.createElement('canvas');
+        const mCtx = measureCanvas.getContext('2d');
+        let totalTextHeight = 0;
+
+        const layoutRows = details.map((item, idx) => {
+            mCtx.font = boldFont;
+            const labelW = mCtx.measureText(item.label).width;
+            const firstMaxW = Math.max(80, contentMaxW - labelW);
+            const wrapped = wrapValueLines(mCtx, item.value, firstMaxW, contentMaxW, regularFont);
+            const blockH = wrapped.length * lineHeight + (idx < details.length - 1 ? itemGap : 0);
+            totalTextHeight += blockH;
+            return { label: item.label, labelW, lines: wrapped };
+        });
+
+        const innerH = innerPadY * 2 + totalTextHeight;
+        const noticeGap = 12;
+        const noticeX = innerX;
+        const noticeY = innerY + innerH + noticeGap;
+        const noticeW = innerW;
+        const noticeH = 42;
+        const noticeText = 'แสดง QR Code นี้ต่อเจ้าหน้าที่จุดคัดกรองหน้างาน หรือจุดรับของรางวัล';
+
+        const cardH = (noticeY - cardY) + noticeH + 20;
+        const logicalH = cardH + outerPad * 2;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = logicalW * scale;
+        canvas.height = logicalH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, logicalW, logicalH);
+
+        const bgGrad = ctx.createLinearGradient(0, cardY, 0, cardY + cardH);
+        bgGrad.addColorStop(0, '#eff6ff');
+        bgGrad.addColorStop(1, '#ffffff');
+
+        drawRoundRect(ctx, cardX, cardY, cardW, cardH, cardR);
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+
+        ctx.save();
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#93c5fd';
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#0d6efd';
+        ctx.font = `600 15px ${fontFamily}`;
+        ctx.fillText('บัตรลงทะเบียนงานวันเด็ก กองบิน 5 ประจำปี 2570', logicalW / 2, cardY + 34);
+
+        ctx.fillStyle = '#212529';
+        ctx.font = `700 32px ${fontFamily}`;
+        ctx.fillText(String(ticketData.epass_id || ''), logicalW / 2, cardY + 74);
+
+        drawRoundRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(qrSource, qrBoxX + 14, qrBoxY + 14, 180, 180);
+        ctx.restore();
+
+        drawRoundRect(ctx, innerX, innerY, innerW, innerH, innerR);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#dee2e6';
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        let curY = innerY + innerPadY + 15;
+
+        layoutRows.forEach((row, idx) => {
+            const startX = innerX + innerPadX;
+
+            ctx.font = boldFont;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillText(row.label, startX, curY);
+
+            ctx.font = regularFont;
+            ctx.fillStyle = '#212529';
+            row.lines.forEach((lineText, lineIdx) => {
+                const textX = lineIdx === 0 ? startX + row.labelW : startX;
+                ctx.fillText(lineText, textX, curY);
+                curY += lineHeight;
+            });
+
+            if (idx < layoutRows.length - 1) {
+                curY += itemGap;
+            }
+        });
+
+        drawRoundRect(ctx, noticeX, noticeY, noticeW, noticeH, 10);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#78350f';
+        ctx.font = `600 13.5px ${fontFamily}`;
+        ctx.fillText(noticeText, logicalW / 2, noticeY + noticeH / 2 + 1);
+        ctx.restore();
+
+        const link = document.createElement('a');
+        link.download = `EPass_${ticketData.epass_id}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    global.Wing5EPass = {
+        formatAddress: formatAddress,
+        renderQrCode: renderQrCode,
+        downloadTicketPng: downloadTicketPng
+    };
+})(window);
