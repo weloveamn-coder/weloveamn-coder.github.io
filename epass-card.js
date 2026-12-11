@@ -18,6 +18,17 @@
         return parts.length > 0 ? parts.join(' ') : '-';
     }
 
+    function formatVehicle(summary) {
+        if (!summary) return '-';
+        const parts = [];
+        if (summary.vehicle_type) parts.push(String(summary.vehicle_type).trim());
+        if (summary.vehicle_brand) parts.push(String(summary.vehicle_brand).trim());
+        if (summary.vehicle_color) parts.push('สี' + String(summary.vehicle_color).trim().replace(/^สี/, ''));
+        if (summary.vehicle_plate) parts.push('ทะเบียน ' + String(summary.vehicle_plate).trim());
+        const clean = parts.filter(Boolean);
+        return clean.length > 0 ? clean.join(' • ') : '-';
+    }
+
     function renderQrCode(containerEl, epassId, size) {
         if (!containerEl || typeof global.QRCode !== 'function') return;
         const qrSize = size || 180;
@@ -105,6 +116,7 @@
         const itemGap = 6;
 
         const addressText = formatAddress(summary, ticketData._addressText);
+        const vehicleText = formatVehicle(summary);
         const totalAdults = Number(summary.total_adults || 0);
         const totalMale = Number(summary.total_male || 0);
         const totalFemale = Number(summary.total_female || 0);
@@ -114,7 +126,7 @@
             { label: 'ผู้ลงทะเบียน: ', value: `${summary.parent_name || '-'} (${summary.nationality || '-'})` },
             { label: 'เบอร์โทร: ', value: String(summary.phone || '-') },
             { label: 'ภูมิลำเนา: ', value: addressText },
-            { label: 'ทะเบียนรถ: ', value: String(summary.vehicle_plate || '-') },
+            { label: 'ยานพาหนะ: ', value: vehicleText },
             {
                 label: 'ผู้เข้าร่วมทั้งหมด: ',
                 value: `ผู้ใหญ่ ${totalAdults} คน (ชาย ${totalMale}, หญิง ${totalFemale}) | เด็ก ${childrenCount} คน`
@@ -247,6 +259,7 @@
 
     global.Wing5EPass = {
         formatAddress: formatAddress,
+        formatVehicle: formatVehicle,
         renderQrCode: renderQrCode,
         downloadTicketPng: downloadTicketPng
     };

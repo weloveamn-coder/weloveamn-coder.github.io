@@ -179,7 +179,7 @@
                                     <tr>
                                         <th>รหัส E-Pass</th>
                                         <th>ผู้ลงทะเบียน / เบอร์โทร</th>
-                                        <th>พื้นที่ / ทะเบียนรถ</th>
+                                        <th>พื้นที่ / ยานพาหนะ</th>
                                         <th>ผู้ใหญ่ / ผู้ติดตาม / เด็ก</th>
                                         <th>สถานะหน้างาน</th>
                                         <th class="text-end">จัดการ</th>
@@ -339,6 +339,9 @@
                     subdistrict: 'เกาะหลัก',
                     district: 'เมืองประจวบคีรีขันธ์',
                     province: 'ประจวบคีรีขันธ์',
+                    vehicle_type: 'รถยนต์เก๋ง',
+                    vehicle_brand: 'Toyota',
+                    vehicle_color: 'ขาว',
                     vehicle_plate: 'กข 1234 ประจวบคีรีขันธ์',
                     children_count: 2,
                     children_summary: 'ด.ช. ต้นกล้า (ชาย, 7 ปี), ด.ญ. ใบบัว (หญิง, 5 ปี)',
@@ -361,6 +364,9 @@
                     subdistrict: 'อ่าวน้อย',
                     district: 'เมืองประจวบคีรีขันธ์',
                     province: 'ประจวบคีรีขันธ์',
+                    vehicle_type: 'รถกระบะ / SUV',
+                    vehicle_brand: 'Isuzu',
+                    vehicle_color: 'เทา / บรอนซ์เงิน',
                     vehicle_plate: 'ขค 5678 ประจวบคีรีขันธ์',
                     children_count: 0,
                     children_summary: '-',
@@ -577,7 +583,7 @@
                     </td>
                     <td>
                         <div>ต.${escapeHtml(item.subdistrict)} อ.${escapeHtml(item.district)} จ.${escapeHtml(item.province)}</div>
-                        <div class="text-muted">ทะเบียน: ${escapeHtml(item.vehicle_plate)}</div>
+                        <div class="text-muted">รถ: ${escapeHtml(window.Wing5EPass.formatVehicle(item))}</div>
                     </td>
                     <td>
                         <div>ผู้ใหญ่ ${item.total_adults} | <strong>เด็ก ${item.children_count} คน</strong></div>
@@ -610,6 +616,9 @@
                 r.parent_name.toLowerCase().includes(q) ||
                 (r.followers_summary || '').toLowerCase().includes(q) ||
                 r.phone.includes(q) ||
+                (r.vehicle_type || '').toLowerCase().includes(q) ||
+                (r.vehicle_brand || '').toLowerCase().includes(q) ||
+                (r.vehicle_color || '').toLowerCase().includes(q) ||
                 (r.vehicle_plate || '').toLowerCase().includes(q) ||
                 (r.children_summary || '').toLowerCase().includes(q)
             );
@@ -631,6 +640,9 @@
                     parent_name: item.parent_name,
                     nationality: item.nationality,
                     phone: item.phone,
+                    vehicle_type: item.vehicle_type,
+                    vehicle_brand: item.vehicle_brand,
+                    vehicle_color: item.vehicle_color,
                     vehicle_plate: item.vehicle_plate,
                     total_adults: item.total_adults,
                     total_male: totalMale,
@@ -736,7 +748,7 @@
                             <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> ${escapeHtml(res.message)}</h6>
                             <div class="small">
                                 <div><strong>รหัส:</strong> ${escapeHtml(r.epass_id)} | <strong>ผู้ปกครอง:</strong> ${escapeHtml(r.parent_name)}</div>
-                                <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ทะเบียนรถ:</strong> ${escapeHtml(r.vehicle_plate || '-')}</div>
+                                <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass.formatVehicle(r))}</div>
                                 <div class="mt-2 p-2 bg-white rounded border text-dark">
                                     <div><strong>ผู้ใหญ่รวม ${r.total_adults} คน:</strong> ${escapeHtml(r.followers_summary || '-')}</div>
                                     <div class="mt-1"><strong>จำนวนเด็ก (${r.children_count} คน):</strong> ${escapeHtml(r.children_summary || '-')}</div>
@@ -840,8 +852,8 @@
             const headers = [
                 'เวลาลงทะเบียน', 'รหัส E-Pass', 'ชื่อผู้ลงทะเบียน', 'เบอร์โทร', 'สัญชาติ',
                 'เพศผู้ลงทะเบียน', 'ผู้ติดตามชาย', 'ผู้ติดตามหญิง', 'รวมผู้ใหญ่', 'รายชื่อผู้ติดตาม',
-                'ตำบล', 'อำเภอ', 'จังหวัด', 'ทะเบียนรถ', 'จำนวนเด็ก', 'รายชื่อเด็ก',
-                'สถานะเข้างาน', 'เวลาเข้างาน', 'สถานะรับของรางวัล', 'เวลารับของรางวัล'
+                'ตำบล', 'อำเภอ', 'จังหวัด', 'ประเภทรถ', 'ยี่ห้อรถ', 'สีรถ', 'ทะเบียนรถ',
+                'จำนวนเด็ก', 'รายชื่อเด็ก', 'สถานะเข้างาน', 'เวลาเข้างาน', 'สถานะรับของรางวัล', 'เวลารับของรางวัล'
             ];
 
             const rows = allRegistrations.map(r => [
@@ -858,6 +870,9 @@
                 sanitizeCsvValue(r.subdistrict),
                 sanitizeCsvValue(r.district),
                 sanitizeCsvValue(r.province),
+                sanitizeCsvValue(r.vehicle_type || '-'),
+                sanitizeCsvValue(r.vehicle_brand || '-'),
+                sanitizeCsvValue(r.vehicle_color || '-'),
                 sanitizeCsvValue(r.vehicle_plate || '-'),
                 sanitizeCsvValue(r.children_count),
                 sanitizeCsvValue(r.children_summary || '-'),

@@ -352,6 +352,9 @@
                         district: item.district,
                         subdistrict: item.subdistrict,
                         address_text: item.address_text,
+                        vehicle_type: item.vehicle_type,
+                        vehicle_brand: item.vehicle_brand,
+                        vehicle_color: item.vehicle_color,
                         vehicle_plate: item.vehicle_plate,
                         total_adults: item.total_adults,
                         total_male: item.total_male !== undefined ? item.total_male : item.total_adult_male,
@@ -402,7 +405,7 @@
                             <div class="mb-1"><strong>ผู้ลงทะเบียน:</strong> ${escapeHtml(s.parent_name || '-')} (${escapeHtml(s.nationality || '-')})</div>
                             <div class="mb-1"><strong>เบอร์โทร:</strong> ${escapeHtml(s.phone || '-')}</div>
                             <div class="mb-1"><strong>ภูมิลำเนา:</strong> ${escapeHtml(ticket._addressText)}</div>
-                            <div class="mb-1"><strong>ทะเบียนรถ:</strong> ${escapeHtml(s.vehicle_plate || '-')}</div>
+                            <div class="mb-1"><strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass.formatVehicle(s))}</div>
                             <div class="mb-1"><strong>ผู้เข้าร่วมทั้งหมด:</strong> ผู้ใหญ่ ${Number(s.total_adults || 0)} คน (ชาย ${Number(s.total_male || 0)}, หญิง ${Number(s.total_female || 0)}) | เด็ก ${Number(s.children_count || 0)} คน</div>
                             <div class="mb-1"><strong>รายชื่อผู้ติดตาม:</strong> ${escapeHtml(s.followers_text || '-')}</div>
                             <div><strong>รายชื่อเด็ก:</strong> ${escapeHtml(s.children_text || '-')}</div>

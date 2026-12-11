@@ -412,13 +412,59 @@
 
                 <hr class="text-muted opacity-25 my-4">
 
-                <!-- ส่วนที่ 4: หมายเลขทะเบียนรถ (ไม่บังคับ) -->
+                <!-- ส่วนที่ 4: ข้อมูลยานพาหนะ (ไม่บังคับ) -->
                 <div class="mb-4">
                     <div class="section-title">
                         <i class="bi bi-car-front me-1 text-primary"></i>
-                        <span data-i18n="sec4Title">4. หมายเลขทะเบียนรถ (ไม่บังคับ)</span>
+                        <span data-i18n="sec4Title">4. ข้อมูลยานพาหนะ (ไม่บังคับ)</span>
                     </div>
                     <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="vehicleType" class="form-label" data-i18n="vehicleTypeLabel">ประเภทรถ</label>
+                            <select class="form-select" id="vehicleType" name="vehicle_type">
+                                <option value="" data-i18n="vehicleTypeNone" selected>ไม่ระบุ / ไม่ได้นำรถมา</option>
+                                <option value="รถยนต์เก๋ง" data-i18n="vehicleTypeSedan">รถยนต์เก๋ง</option>
+                                <option value="รถกระบะ / SUV" data-i18n="vehicleTypePickup">รถกระบะ / PPV / SUV</option>
+                                <option value="รถตู้ / รถโดยสาร" data-i18n="vehicleTypeVan">รถตู้ / รถโดยสาร</option>
+                                <option value="รถจักรยานยนต์" data-i18n="vehicleTypeMoto">รถจักรยานยนต์</option>
+                                <option value="อื่นๆ" data-i18n="vehicleTypeOther">อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="vehicleBrand" class="form-label" data-i18n="vehicleBrandLabel">ยี่ห้อรถ</label>
+                            <input type="text" class="form-control" id="vehicleBrand" name="vehicle_brand" list="vehicleBrandList"
+                                   placeholder="เช่น Toyota, Honda, Isuzu" data-i18n-placeholder="vehicleBrandPlaceholder">
+                            <datalist id="vehicleBrandList">
+                                <option value="Toyota">
+                                <option value="Honda">
+                                <option value="Isuzu">
+                                <option value="Mitsubishi">
+                                <option value="Nissan">
+                                <option value="Mazda">
+                                <option value="Ford">
+                                <option value="MG">
+                                <option value="BYD">
+                                <option value="Suzuki">
+                                <option value="Yamaha">
+                                <option value="Kawasaki">
+                            </datalist>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="vehicleColor" class="form-label" data-i18n="vehicleColorLabel">สีรถ</label>
+                            <select class="form-select" id="vehicleColor" name="vehicle_color">
+                                <option value="" data-i18n="vehicleColorNone" selected>เลือกสีรถ</option>
+                                <option value="ขาว" data-i18n="colorWhite">ขาว</option>
+                                <option value="ดำ" data-i18n="colorBlack">ดำ</option>
+                                <option value="เทา / บรอนซ์เงิน" data-i18n="colorSilver">เทา / บรอนซ์เงิน</option>
+                                <option value="แดง" data-i18n="colorRed">แดง</option>
+                                <option value="น้ำเงิน / ฟ้า" data-i18n="colorBlue">น้ำเงิน / ฟ้า</option>
+                                <option value="เขียว" data-i18n="colorGreen">เขียว</option>
+                                <option value="เหลือง / ทอง" data-i18n="colorYellow">เหลือง / ทอง</option>
+                                <option value="ส้ม" data-i18n="colorOrange">ส้ม</option>
+                                <option value="น้ำตาล" data-i18n="colorBrown">น้ำตาล</option>
+                                <option value="อื่นๆ" data-i18n="colorOther">สีอื่นๆ</option>
+                            </select>
+                        </div>
                         <div class="col-12">
                             <label for="vehiclePlate" class="form-label" data-i18n="plateLabel">
                                 หมายเลขทะเบียนรถ (เพื่อความสะดวกรวดเร็วหน้าด่านคัดกรอง)
@@ -477,7 +523,7 @@
                             <div class="mb-1"><strong>ผู้ลงทะเบียน:</strong> <span id="summaryParent">-</span></div>
                             <div class="mb-1"><strong>เบอร์โทร:</strong> <span id="summaryPhone">-</span></div>
                             <div class="mb-1"><strong>ภูมิลำเนา:</strong> <span id="summaryAddress">-</span></div>
-                            <div class="mb-1"><strong>ทะเบียนรถ:</strong> <span id="summaryPlate">-</span></div>
+                            <div class="mb-1"><strong>ยานพาหนะ:</strong> <span id="summaryPlate">-</span></div>
                             <div class="mb-1"><strong>ผู้เข้าร่วมทั้งหมด:</strong> <span id="summaryTotal">-</span></div>
                             <div class="mb-1"><strong>รายชื่อผู้ติดตาม:</strong> <span id="summaryFollowers">-</span></div>
                             <div><strong>รายชื่อเด็ก:</strong> <span id="summaryChildren">-</span></div>
@@ -598,7 +644,28 @@
                 childGenderLabel: 'เพศ',
                 childSummaryLabel: 'สรุปยอดเด็กและเยาวชน:',
                 childSummaryCount: (t, m, f) => `${t} คน (ชาย ${m}, หญิง ${f})`,
-                sec4Title: '4. หมายเลขทะเบียนรถ (ไม่บังคับ)',
+                sec4Title: '4. ข้อมูลยานพาหนะ (ไม่บังคับ)',
+                vehicleTypeLabel: 'ประเภทรถ',
+                vehicleTypeNone: 'ไม่ระบุ / ไม่ได้นำรถมา',
+                vehicleTypeSedan: 'รถยนต์เก๋ง',
+                vehicleTypePickup: 'รถกระบะ / PPV / SUV',
+                vehicleTypeVan: 'รถตู้ / รถโดยสาร',
+                vehicleTypeMoto: 'รถจักรยานยนต์',
+                vehicleTypeOther: 'อื่นๆ',
+                vehicleBrandLabel: 'ยี่ห้อรถ',
+                vehicleBrandPlaceholder: 'เช่น Toyota, Honda, Isuzu',
+                vehicleColorLabel: 'สีรถ',
+                vehicleColorNone: 'เลือกสีรถ',
+                colorWhite: 'ขาว',
+                colorBlack: 'ดำ',
+                colorSilver: 'เทา / บรอนซ์เงิน',
+                colorRed: 'แดง',
+                colorBlue: 'น้ำเงิน / ฟ้า',
+                colorGreen: 'เขียว',
+                colorYellow: 'เหลือง / ทอง',
+                colorOrange: 'ส้ม',
+                colorBrown: 'น้ำตาล',
+                colorOther: 'สีอื่นๆ',
                 plateLabel: 'หมายเลขทะเบียนรถ (เพื่อความสะดวกรวดเร็วหน้าด่านคัดกรอง)',
                 platePlaceholder: 'เช่น กข 1234 ประจวบคีรีขันธ์',
                 pdpaLabel: 'ยินยอมให้กองบิน 5 ใช้ข้อมูลข้างต้นเพื่อการลงทะเบียนเข้าร่วมงานวันเด็กแห่งชาติ และการอำนวยความสะดวกด้านการจราจร/ความปลอดภัยภายในพื้นที่',
@@ -682,7 +749,28 @@
                 childGenderLabel: 'Gender',
                 childSummaryLabel: 'Total Children & Youth:',
                 childSummaryCount: (t, m, f) => `${t} child(ren) (Male ${m}, Female ${f})`,
-                sec4Title: '4. Vehicle License Plate (Optional)',
+                sec4Title: '4. Vehicle Information (Optional)',
+                vehicleTypeLabel: 'Vehicle Type',
+                vehicleTypeNone: 'Not specified / No vehicle',
+                vehicleTypeSedan: 'Sedan / Hatchback',
+                vehicleTypePickup: 'Pickup / PPV / SUV',
+                vehicleTypeVan: 'Van / Minibus',
+                vehicleTypeMoto: 'Motorcycle',
+                vehicleTypeOther: 'Other',
+                vehicleBrandLabel: 'Vehicle Brand',
+                vehicleBrandPlaceholder: 'e.g., Toyota, Honda, Isuzu',
+                vehicleColorLabel: 'Vehicle Color',
+                vehicleColorNone: 'Select Color',
+                colorWhite: 'White',
+                colorBlack: 'Black',
+                colorSilver: 'Gray / Silver',
+                colorRed: 'Red',
+                colorBlue: 'Blue',
+                colorGreen: 'Green',
+                colorYellow: 'Yellow / Gold',
+                colorOrange: 'Orange',
+                colorBrown: 'Brown',
+                colorOther: 'Other Color',
                 plateLabel: 'License Plate Number (for faster checkpoint entry)',
                 platePlaceholder: 'e.g., กข 1234 Prachuap Khiri Khan',
                 pdpaLabel: "I consent to Wing 5 using the above information for National Children's Day registration, traffic facilitation, and on-base security.",
@@ -766,7 +854,28 @@
                 childGenderLabel: 'ကျား / မ',
                 childSummaryLabel: 'စုစုပေါင်း ကလေးနှင့် လူငယ်ဦးရေ -',
                 childSummaryCount: (t, m, f) => `${t} ဦး (ကျား ${m}၊ မ ${f})`,
-                sec4Title: '၄။ မော်တော်ယာဉ် နံပါတ်ပြား (မထည့်လည်းရပါသည်)',
+                sec4Title: '၄။ မော်တော်ယာဉ် အချက်အလက် (မထည့်လည်းရပါသည်)',
+                vehicleTypeLabel: 'ယာဉ်အမျိုးအစား',
+                vehicleTypeNone: 'မဖော်ပြပါ / ယာဉ်မပါပါ',
+                vehicleTypeSedan: 'အိမ်စီးကား (Sedan)',
+                vehicleTypePickup: 'ပစ်ကပ် / SUV',
+                vehicleTypeVan: 'ဗင်ကား / ဘတ်စ်ကား',
+                vehicleTypeMoto: 'မော်တော်ဆိုင်ကယ်',
+                vehicleTypeOther: 'အခြား',
+                vehicleBrandLabel: 'ယာဉ်အမှတ်တံဆိပ်',
+                vehicleBrandPlaceholder: 'ဥပမာ - Toyota, Honda, Isuzu',
+                vehicleColorLabel: 'ယာဉ်အရောင်',
+                vehicleColorNone: 'အရောင်ရွေးချယ်ပါ',
+                colorWhite: 'အဖြူ',
+                colorBlack: 'အနက်',
+                colorSilver: 'မီးခိုး / ငွေရောင်',
+                colorRed: 'အနီ',
+                colorBlue: 'အပြာ',
+                colorGreen: 'အစိမ်း',
+                colorYellow: 'အဝါ / ရွှေရောင်',
+                colorOrange: 'လိမ္မော်',
+                colorBrown: 'အညို',
+                colorOther: 'အခြားအရောင်',
                 plateLabel: 'ယာဉ်နံပါတ်ပြား (စစ်ဆေးရေးဂိတ်တွင် မြန်ဆန်စွာ ဝင်ရောက်နိုင်ရန်)',
                 platePlaceholder: 'ဥပမာ - กข 1234 Prachuap Khiri Khan',
                 pdpaLabel: 'အမျိုးသားကလေးများနေ့ စာရင်းပေးသွင်းခြင်း၊ ယာဉ်အသွားအလာ အဆင်ပြေစေခြင်းနှင့် လုံခြုံရေးဆိုင်ရာ ကိစ္စရပ်များအတွက် အထက်ပါအချက်အလက်များကို Wing 5 မှ အသုံးပြုရန် သဘောတူပါသည်။',
@@ -1394,6 +1503,11 @@
                 const distVal = distSel.value;
                 const subVal = subSel.value;
 
+                const vehicleTypeVal = document.getElementById('vehicleType').value;
+                const vehicleBrandVal = document.getElementById('vehicleBrand').value.trim();
+                const vehicleColorVal = document.getElementById('vehicleColor').value;
+                const vehiclePlateVal = document.getElementById('vehiclePlate').value.trim();
+
                 const payload = {
                     action: 'register',
                     data: {
@@ -1405,7 +1519,10 @@
                         province: provVal,
                         district: distVal,
                         subdistrict: subVal,
-                        vehicle_plate: document.getElementById('vehiclePlate').value.trim(),
+                        vehicle_type: vehicleTypeVal,
+                        vehicle_brand: vehicleBrandVal,
+                        vehicle_color: vehicleColorVal,
+                        vehicle_plate: vehiclePlateVal,
                         children: childrenList
                     }
                 };
@@ -1422,6 +1539,11 @@
                     }
 
                     res._addressText = `ต.${subVal} อ.${distVal} จ.${provVal}`;
+                    res.summary = res.summary || {};
+                    res.summary.vehicle_type = res.summary.vehicle_type || vehicleTypeVal;
+                    res.summary.vehicle_brand = res.summary.vehicle_brand || vehicleBrandVal;
+                    res.summary.vehicle_color = res.summary.vehicle_color || vehicleColorVal;
+                    res.summary.vehicle_plate = res.summary.vehicle_plate || vehiclePlateVal;
                     lastTicketData = res;
                     renderTicketModal(res);
 
@@ -1451,7 +1573,7 @@
                 document.getElementById('summaryParent').textContent = `${res.summary.parent_name} (${res.summary.nationality})`;
                 document.getElementById('summaryPhone').textContent = res.summary.phone;
                 document.getElementById('summaryAddress').textContent = res._addressText || '-';
-                document.getElementById('summaryPlate').textContent = res.summary.vehicle_plate || '-';
+                document.getElementById('summaryPlate').textContent = window.Wing5EPass.formatVehicle(res.summary);
                 document.getElementById('summaryTotal').textContent =
                     `ผู้ใหญ่ ${res.summary.total_adults} คน (ชาย ${res.summary.total_male}, หญิง ${res.summary.total_female}) | เด็ก ${res.summary.children_count} คน`;
                 document.getElementById('summaryFollowers').textContent = res.summary.followers_text || '-';
