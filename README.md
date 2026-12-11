@@ -69,6 +69,9 @@ function handleLookupPass(payload) {
         district: String(r[11] || ''),
         province: String(r[12] || ''),
         vehicle_plate: String(r[13] || '-'),
+        vehicle_type: '',   // เพิ่มตามคอลัมน์จริงใน Code.gs
+        vehicle_brand: '',  // เพิ่มตามคอลัมน์จริงใน Code.gs
+        vehicle_color: '',  // เพิ่มตามคอลัมน์จริงใน Code.gs
         children_count: Number(r[14] || 0),
         children_text: String(r[15] || '-'),
         checkin_status: String(r[16] || 'ยังไม่เข้างาน'),

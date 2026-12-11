@@ -13,6 +13,7 @@
     <!-- โหลดค่าตัวแปรที่สร้างจาก GitHub Repository Secrets (config.js) และโมดูลเข้ารหัส API -->
     <script src="../config.js"></script>
     <script src="../crypto-helper.js"></script>
+    <script src="../epass-card.js"></script>
 
     <style>
         body {
@@ -363,7 +364,7 @@
                             <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> ${escapeHtml(res.message)}</h6>
                             <div class="small">
                                 <div><strong>รหัส:</strong> ${escapeHtml(r.epass_id)} | <strong>ผู้ปกครอง:</strong> ${escapeHtml(r.parent_name)}</div>
-                                <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ทะเบียนรถ:</strong> ${escapeHtml(r.vehicle_plate || '-')}</div>
+                                <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass.formatVehicle(r))}</div>
                                 <div class="mt-1 p-2 bg-white rounded border text-dark">
                                     <div><strong>ผู้ติดตาม (ผู้ใหญ่รวม ${r.total_adults} คน):</strong> ${escapeHtml(r.followers_summary || '-')}</div>
                                     <div class="mt-1"><strong>จำนวนเด็ก (${r.children_count} คน):</strong> ${escapeHtml(r.children_summary || '-')}</div>
