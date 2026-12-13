@@ -347,9 +347,23 @@
         });
 
         document.getElementById('logoutBtn').addEventListener('click', () => logoutStaff());
-        document.getElementById('syncNowBtn').addEventListener('click', async () => {
-            await flushSyncQueue();
-            await loadLocalAttendees();
+        document.getElementById('syncNowBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังซิงค์...';
+            try {
+                await flushSyncQueue();
+                await loadLocalAttendees();
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ซิงค์แล้ว';
+            } catch (e) {
+                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ซิงค์ไม่สำเร็จ';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
         });
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
