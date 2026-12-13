@@ -87,13 +87,40 @@
         return lines.length > 0 ? lines : ['-'];
     }
 
+    function parseTimestampMs(rawTs) {
+        if (!rawTs) return Date.now();
+        const str = String(rawTs).trim();
+        if (!str || str === '-') return Date.now();
+
+        // รูปแบบ DD/MM/YYYY หรือ D/M/YYYY (รองรับทั้ง ค.ศ. และ พ.ศ.)
+        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        if (dmyMatch) {
+            let year = Number(dmyMatch[3]);
+            if (year > 2400) year -= 543;
+            const month = String(Number(dmyMatch[2])).padStart(2, '0');
+            const day = String(Number(dmyMatch[1])).padStart(2, '0');
+            const hour = String(Number(dmyMatch[4] || 0)).padStart(2, '0');
+            const min = String(Number(dmyMatch[5] || 0)).padStart(2, '0');
+            const sec = String(Number(dmyMatch[6] || 0)).padStart(2, '0');
+            const ms = new Date(`${year}-${month}-${day}T${hour}:${min}:${sec}+07:00`).getTime();
+            if (!isNaN(ms)) return ms;
+        }
+
+        // รูปแบบ YYYY-MM-DD HH:mm:ss หรือ ISO
+        const normalized = str.includes('T') ? str : str.replace(' ', 'T');
+        const hasTz = /[Zz]$|[+-]\d{2}:?\d{2}$/.test(normalized);
+        let ms = new Date(hasTz ? normalized : `${normalized}+07:00`).getTime();
+        if (!isNaN(ms)) return ms;
+
+        ms = new Date(str).getTime();
+        return ms;
+    }
+
     function getRegistrationTypeLabel(ticketData) {
         const summary = (ticketData && ticketData.summary) || {};
         const regCutoffMs = new Date('2027-01-09T00:00:00+07:00').getTime();
         const rawTs = (ticketData && ticketData.timestamp) || summary.timestamp || '';
-        const parsedTs = rawTs
-            ? new Date(String(rawTs).replace(' ', 'T') + (String(rawTs).includes('+') || String(rawTs).includes('Z') ? '' : '+07:00')).getTime()
-            : Date.now();
+        const parsedTs = parseTimestampMs(rawTs);
         return (!isNaN(parsedTs) && parsedTs < regCutoffMs) ? 'ลงทะเบียนล่วงหน้า' : 'ลงทะเบียนหน้างาน';
     }
 
