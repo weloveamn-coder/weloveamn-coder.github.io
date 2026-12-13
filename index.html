@@ -520,6 +520,7 @@
                         </div>
 
                         <div class="text-start bg-white rounded-3 p-3 border small">
+                            <div class="mb-1"><strong>ประเภทการลงทะเบียน:</strong> <span id="summaryRegType">-</span></div>
                             <div class="mb-1"><strong>ผู้ลงทะเบียน:</strong> <span id="summaryParent">-</span></div>
                             <div class="mb-1"><strong>เบอร์โทร:</strong> <span id="summaryPhone">-</span></div>
                             <div class="mb-1"><strong>ภูมิลำเนา:</strong> <span id="summaryAddress">-</span></div>
@@ -1570,6 +1571,7 @@
             // แสดงข้อมูลบนบัตร E-Pass เป็นภาษาไทยทั้งหมด เพื่อความสะดวกของเจ้าหน้าที่หน้างาน
             function renderTicketModal(res) {
                 document.getElementById('ticketCode').textContent = res.epass_id;
+                document.getElementById('summaryRegType').textContent = window.Wing5EPass.getRegistrationTypeLabel(res);
                 document.getElementById('summaryParent').textContent = `${res.summary.parent_name} (${res.summary.nationality})`;
                 document.getElementById('summaryPhone').textContent = res.summary.phone;
                 document.getElementById('summaryAddress').textContent = res._addressText || '-';

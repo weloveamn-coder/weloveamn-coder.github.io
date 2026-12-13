@@ -280,6 +280,7 @@
                 <div class="modal-body">
                     <h5 class="fw-bold mb-2" id="modalQrCodeText">-</h5>
                     <div id="adminQrContainer" class="d-inline-block p-2 border rounded-3 bg-white mb-2"></div>
+                    <div class="small mb-1" id="modalQrRegType">-</div>
                     <div class="small fw-semibold" id="modalQrParent">-</div>
                     <div class="small text-muted mb-3" id="modalQrDetail">-</div>
                     <div class="d-grid">
@@ -635,6 +636,7 @@
             const totalFemale = (item.parent_gender === 'หญิง' ? 1 : 0) + Number(item.follower_female || 0);
             activeModalTicket = {
                 epass_id: item.epass_id,
+                timestamp: item.timestamp,
                 _addressText: window.Wing5EPass.formatAddress(item),
                 summary: {
                     parent_name: item.parent_name,
@@ -654,6 +656,10 @@
             };
 
             document.getElementById('modalQrCodeText').textContent = item.epass_id;
+            const regTypeLabel = window.Wing5EPass.getRegistrationTypeLabel(activeModalTicket);
+            const isPreReg = regTypeLabel === 'ลงทะเบียนล่วงหน้า';
+            document.getElementById('modalQrRegType').innerHTML =
+                `<span class="badge ${isPreReg ? 'bg-primary-subtle text-primary' : 'bg-warning-subtle text-dark'}">${regTypeLabel}</span>`;
             document.getElementById('modalQrParent').textContent = item.parent_name;
             document.getElementById('modalQrDetail').textContent = `ผู้ใหญ่ ${item.total_adults} คน | เด็ก ${item.children_count} คน`;
 
