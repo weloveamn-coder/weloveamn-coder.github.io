@@ -75,9 +75,10 @@
                     </div>
                 </div>
 
-                <div class="mt-3 d-flex align-items-center gap-2">
+                <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
                     <button class="btn btn-primary px-4" id="startTestBtn"><i class="bi bi-play-fill me-1"></i> เริ่มทดสอบ</button>
                     <button class="btn btn-outline-danger d-none" id="stopTestBtn"><i class="bi bi-stop-fill me-1"></i> หยุด</button>
+                    <button class="btn btn-outline-success" id="syncBatchBtn"><i class="bi bi-cloud-arrow-up me-1"></i> ซิงค์ Batch เข้า GAS ทันที</button>
                     <span class="small text-muted ms-2" id="progressText"></span>
                 </div>
 
@@ -187,11 +188,42 @@
             location.reload();
         });
 
+        let pendingBatchItems = [];
+        let registeredTestIds = [];
+
         document.getElementById('stopTestBtn').addEventListener('click', () => {
             stopRequested = true;
         });
 
+        async function runBatchSyncNow() {
+            if (pendingBatchItems.length === 0) {
+                alert('ยังไม่มีรายการค้างส่งจากรอบทดสอบ');
+                return;
+            }
+            const btn = document.getElementById('syncBatchBtn');
+            btn.disabled = true;
+            const batch = pendingBatchItems.splice(0, 50);
+            const bt0 = performance.now();
+            try {
+                const res = await callGasApi({ action: 'batch_checkin', token: authToken, items: batch });
+                const bdt = Math.round(performance.now() - bt0);
+                const tr = document.createElement('tr');
+                const synced = res && typeof res.synced_count === 'number' ? res.synced_count : 0;
+                tr.innerHTML = `<td>BATCH</td><td>${batch.length} items</td><td><span class="badge bg-primary">SYNCED (${synced})</span></td><td>${bdt}</td><td>batch_checkin</td>`;
+                document.getElementById('logTableBody').prepend(tr);
+            } catch (e) {
+                pendingBatchItems.unshift(...batch);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('syncBatchBtn').addEventListener('click', runBatchSyncNow);
+
         async function getSampleEpassIds(needed) {
+            if (registeredTestIds.length > 0) {
+                return registeredTestIds.slice(0, needed);
+            }
             try {
                 const res = await fetch('../data/attendees.json?t=' + Date.now(), { cache: 'no-store' });
                 if (res.ok) {
@@ -251,9 +283,15 @@
                                 }
                             });
                             ok = res && res.status === 'success';
+                            if (ok && res.epass_id) {
+                                registeredTestIds.push(res.epass_id);
+                            }
                             note = res.epass_id || res.message || '';
                         } else if (mode === 'scan_local_batch') {
                             targetLabel = sampleIds[idx % sampleIds.length];
+                            pendingBatchItems.push({
+                                epass_id: targetLabel, mode: 'checkin', station: 'LOADTEST', scanned_at: new Date().toISOString()
+                            });
                             ok = true;
                             note = 'Local-First 0ms (queued)';
                         } else if (mode === 'scan_verify_ticket') {
@@ -291,19 +329,9 @@
             for (let w = 0; w < conc; w++) workers.push(worker());
             await Promise.all(workers);
 
-            // ถ้าเป็นโหมด scan_local_batch ให้ยิง batch_checkin 1 ครั้งเพื่อวัดผลจริง
-            if (mode === 'scan_local_batch' && !stopRequested) {
-                const batchItems = sampleIds.slice(0, Math.min(50, total)).map(id => ({
-                    epass_id: id, mode: 'checkin', station: 'LOADTEST', scanned_at: new Date().toISOString()
-                }));
-                const bt0 = performance.now();
-                try {
-                    await callGasApi({ action: 'batch_checkin', token: authToken, items: batchItems });
-                    const bdt = Math.round(performance.now() - bt0);
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `<td>BATCH</td><td>${batchItems.length} items</td><td><span class="badge bg-primary">SYNCED</span></td><td>${bdt}</td><td>batch_checkin</td>`;
-                    document.getElementById('logTableBody').prepend(tr);
-                } catch (e) {}
+            // ถ้าเป็นโหมด scan_local_batch ให้ยิง batch_checkin ทันทีหลังจบ
+            if (mode === 'scan_local_batch' && !stopRequested && pendingBatchItems.length > 0) {
+                await runBatchSyncNow();
             }
 
             const totalSec = ((performance.now() - startTime) / 1000).toFixed(2);
