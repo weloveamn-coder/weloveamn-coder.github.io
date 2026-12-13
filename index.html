@@ -251,6 +251,11 @@
     <main class="container pb-5 px-3" style="max-width: 760px;">
         <div class="card form-card p-3 p-md-4">
             <form id="registrationForm" novalidate>
+                <!-- แจ้งเตือนเฉพาะภาษาเมียนมา: ให้กรอกข้อมูลเป็นภาษาอังกฤษหรือไทยเท่านั้น -->
+                <div id="myanmarInputNotice" class="alert alert-warning d-none mb-4 small" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span>ကျေးဇူးပြု၍ အချက်အလက်များကို အင်္ဂလိပ် (English) သို့မဟုတ် ထိုင်း (ไทย) ဘာသာဖြင့်သာ ဖြည့်စွက်ပါ။ မြန်မာစာဖြင့် ဖြည့်စွက်ပါက ဝန်ထမ်းများ ဖတ်ရှုစစ်ဆေး၍မရပါ။</span>
+                </div>
                 
                 <!-- ส่วนที่ 1: ข้อมูลผู้ลงทะเบียนหลัก + ที่อยู่ (จังหวัด / อำเภอ / ตำบล) -->
                 <div class="mb-4">
@@ -941,6 +946,8 @@
                 document.documentElement.lang = lang;
                 document.title = t('pageTitle');
                 document.body.classList.toggle('lang-my', lang === 'my');
+                const myanmarNotice = document.getElementById('myanmarInputNotice');
+                if (myanmarNotice) myanmarNotice.classList.toggle('d-none', lang !== 'my');
 
                 // อัปเดตสถานะปุ่มสลับภาษา
                 document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -1454,11 +1461,59 @@
                 this.value = this.value.replace(/[^0-9]/g, '');
             });
 
+            const MYANMAR_CHAR_REGEX = /[\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]/;
+            const MYANMAR_INPUT_ERR_MSG = 'မြန်မာစာဖြင့် ဖြည့်စွက်၍မရပါ (စစ်ဆေး၍မရပါ) — ကျေးဇူးပြု၍ အင်္ဂလိပ် (English) သို့မဟုတ် ထိုင်း (ไทย) ဘာသာဖြင့်သာ ဖြည့်စွက်ပါ။';
+
+            function validateNoMyanmarInput(inputEl) {
+                if (!inputEl) return true;
+                const hasMyanmar = MYANMAR_CHAR_REGEX.test(inputEl.value || '');
+                const parent = inputEl.parentElement;
+                let warnEl = parent ? parent.querySelector('.myanmar-input-warning') : null;
+
+                if (hasMyanmar) {
+                    inputEl.setCustomValidity(MYANMAR_INPUT_ERR_MSG);
+                    inputEl.classList.add('is-invalid');
+                    if (parent) {
+                        if (!warnEl) {
+                            warnEl = document.createElement('div');
+                            warnEl.className = 'myanmar-input-warning text-danger small mt-1';
+                            parent.appendChild(warnEl);
+                        }
+                        warnEl.textContent = MYANMAR_INPUT_ERR_MSG;
+                        warnEl.classList.remove('d-none');
+                    }
+                    return false;
+                } else {
+                    inputEl.setCustomValidity('');
+                    inputEl.classList.remove('is-invalid');
+                    if (warnEl) warnEl.classList.add('d-none');
+                    return true;
+                }
+            }
+
+            form.addEventListener('input', (e) => {
+                if (e.target && e.target.matches('input[type="text"]')) {
+                    validateNoMyanmarInput(e.target);
+                }
+            });
+
             // 5. ส่งข้อมูลไปยัง Google Apps Script แบบเข้ารหัส AES-256-CBC + HMAC-SHA256
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 if (checkBlockedNationality()) return;
+
+                let firstMyanmarInput = null;
+                form.querySelectorAll('input[type="text"]').forEach(inp => {
+                    if (!validateNoMyanmarInput(inp) && !firstMyanmarInput) {
+                        firstMyanmarInput = inp;
+                    }
+                });
+                if (firstMyanmarInput) {
+                    firstMyanmarInput.focus();
+                    alert(MYANMAR_INPUT_ERR_MSG);
+                    return;
+                }
 
                 if (!form.checkValidity()) {
                     e.stopPropagation();
