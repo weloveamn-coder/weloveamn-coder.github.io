@@ -89,11 +89,14 @@
 
     function parseTimestampMs(rawTs) {
         if (!rawTs) return Date.now();
+        if (rawTs instanceof Date) return isNaN(rawTs.getTime()) ? Date.now() : rawTs.getTime();
+        if (typeof rawTs === 'number') return isNaN(rawTs) ? Date.now() : rawTs;
+
         const str = String(rawTs).trim();
         if (!str || str === '-') return Date.now();
 
-        // รูปแบบ DD/MM/YYYY หรือ D/M/YYYY (รองรับทั้ง ค.ศ. และ พ.ศ.)
-        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        // รูปแบบ DD/MM/YYYY หรือ D/M/YYYY (รองรับทั้ง ค.ศ. และ พ.ศ. และคั่นด้วยช่องว่างหรือจุลภาค)
+        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[, T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
         if (dmyMatch) {
             let year = Number(dmyMatch[3]);
             if (year > 2400) year -= 543;
@@ -113,7 +116,7 @@
         if (!isNaN(ms)) return ms;
 
         ms = new Date(str).getTime();
-        return ms;
+        return isNaN(ms) ? Date.now() : ms;
     }
 
     function getRegistrationTypeLabel(ticketData) {
