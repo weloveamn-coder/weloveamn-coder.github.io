@@ -202,17 +202,22 @@
             }
             const btn = document.getElementById('syncBatchBtn');
             btn.disabled = true;
-            const batch = pendingBatchItems.splice(0, 50);
-            const bt0 = performance.now();
             try {
-                const res = await callGasApi({ action: 'batch_checkin', token: authToken, items: batch });
-                const bdt = Math.round(performance.now() - bt0);
-                const tr = document.createElement('tr');
-                const synced = res && typeof res.synced_count === 'number' ? res.synced_count : 0;
-                tr.innerHTML = `<td>BATCH</td><td>${batch.length} items</td><td><span class="badge bg-primary">SYNCED (${synced})</span></td><td>${bdt}</td><td>batch_checkin</td>`;
-                document.getElementById('logTableBody').prepend(tr);
-            } catch (e) {
-                pendingBatchItems.unshift(...batch);
+                while (pendingBatchItems.length > 0 && !stopRequested) {
+                    const batch = pendingBatchItems.splice(0, 50);
+                    const bt0 = performance.now();
+                    try {
+                        const res = await callGasApi({ action: 'batch_checkin', token: authToken, items: batch });
+                        const bdt = Math.round(performance.now() - bt0);
+                        const tr = document.createElement('tr');
+                        const synced = res && typeof res.synced_count === 'number' ? res.synced_count : 0;
+                        tr.innerHTML = `<td>BATCH</td><td>${batch.length} items</td><td><span class="badge bg-primary">SYNCED (${synced})</span></td><td>${bdt}</td><td>batch_checkin</td>`;
+                        document.getElementById('logTableBody').prepend(tr);
+                    } catch (e) {
+                        pendingBatchItems.unshift(...batch);
+                        break;
+                    }
+                }
             } finally {
                 btn.disabled = false;
             }

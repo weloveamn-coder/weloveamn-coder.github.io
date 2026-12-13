@@ -130,7 +130,13 @@
         const totalFemale = Number(summary.total_female || 0);
         const childrenCount = Number(summary.children_count || 0);
 
+        const regCutoffMs = new Date('2027-01-09T00:00:00+07:00').getTime();
+        const rawTs = ticketData.timestamp || summary.timestamp || '';
+        const parsedTs = rawTs ? new Date(String(rawTs).replace(' ', 'T') + (String(rawTs).includes('+') || String(rawTs).includes('Z') ? '' : '+07:00')).getTime() : Date.now();
+        const regTypeLabel = (!isNaN(parsedTs) && parsedTs < regCutoffMs) ? 'ลงทะเบียนล่วงหน้า' : 'ลงทะเบียนหน้างาน';
+
         const details = [
+            { label: 'ประเภทการลงทะเบียน: ', value: regTypeLabel },
             { label: 'ผู้ลงทะเบียน: ', value: `${summary.parent_name || '-'} (${summary.nationality || '-'})` },
             { label: 'เบอร์โทร: ', value: String(summary.phone || '-') },
             { label: 'ภูมิลำเนา: ', value: addressText },
