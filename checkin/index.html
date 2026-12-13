@@ -108,6 +108,18 @@
                     <input type="text" class="form-control" id="stationInput" placeholder="ชื่อจุดปฏิบัติงาน (เช่น ประตู 1)">
                 </div>
 
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-3 small">
+                    <span class="badge bg-light text-dark border" id="localDbBadge">
+                        <i class="bi bi-database-check text-success me-1"></i>ฐานข้อมูลในเครื่อง: <strong id="localDbCount">0</strong> คน
+                    </span>
+                    <span class="badge bg-light text-dark border" id="syncQueueBadge">
+                        <i class="bi bi-cloud-arrow-up text-primary me-1"></i>รอส่ง GAS: <strong id="pendingSyncCount">0</strong>
+                    </span>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="syncNowBtn" style="font-size: 0.75rem;">
+                        <i class="bi bi-arrow-repeat me-1"></i>ซิงค์ตอนนี้
+                    </button>
+                </div>
+
                 <div class="mb-3">
                     <button class="btn btn-success btn-sm px-4" id="startCameraBtn"><i class="bi bi-camera-video me-1"></i> เปิดกล้องสแกน</button>
                     <button class="btn btn-secondary btn-sm px-4 d-none" id="stopCameraBtn"><i class="bi bi-stop-circle me-1"></i> ปิดกล้อง</button>
@@ -139,6 +151,112 @@
         let html5QrScanner = null;
         let isProcessingScan = false;
         let sessionSuccessCount = 0;
+
+        // Local-First + Batch Sync + Hybrid Lookup State
+        const LOCAL_DB_CACHE_KEY = 'w5_local_attendees_cache';
+        const CHECKED_IN_CACHE_KEY = 'w5_checked_in_ids';
+        const PENDING_SYNC_KEY = 'w5_pending_sync_queue';
+        const BATCH_SYNC_INTERVAL_MS = 20000; // ส่งรวบยอดทุก 20 วินาที
+        const BATCH_SYNC_MAX_ITEMS = 50;      // ส่งสูงสุด 50 รายการต่อรอบ
+        const BATCH_SYNC_TRIGGER_COUNT = 20;  // หรือส่งทันทีเมื่อสะสมครบ 20 รายการ
+
+        let localAttendeeMap = new Map();
+        let checkedInSet = new Set(JSON.parse(localStorage.getItem(CHECKED_IN_CACHE_KEY) || '[]'));
+        let pendingSyncQueue = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || '[]');
+        let isSyncingBatch = false;
+        let batchSyncTimer = null;
+
+        function persistLocalCache() {
+            try {
+                localStorage.setItem(LOCAL_DB_CACHE_KEY, JSON.stringify(Array.from(localAttendeeMap.values())));
+            } catch (e) {}
+        }
+
+        function persistCheckedInSet() {
+            try {
+                localStorage.setItem(CHECKED_IN_CACHE_KEY, JSON.stringify(Array.from(checkedInSet)));
+            } catch (e) {}
+        }
+
+        function persistPendingQueue() {
+            try {
+                localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(pendingSyncQueue));
+            } catch (e) {}
+            const el = document.getElementById('pendingSyncCount');
+            if (el) el.textContent = pendingSyncQueue.length.toLocaleString();
+        }
+
+        function updateLocalDbBadge() {
+            const el = document.getElementById('localDbCount');
+            if (el) el.textContent = localAttendeeMap.size.toLocaleString();
+        }
+
+        function indexAttendees(list) {
+            if (!Array.isArray(list)) return;
+            for (const item of list) {
+                if (!item || !item.epass_id) continue;
+                const id = String(item.epass_id).trim().toUpperCase();
+                localAttendeeMap.set(id, item);
+                if (item.checked_in) {
+                    checkedInSet.add(id);
+                }
+            }
+            updateLocalDbBadge();
+        }
+
+        async function loadLocalAttendees() {
+            // 1. โหลดจาก localStorage ก่อนเพื่อให้พร้อมใช้งานทันทีแม้ไม่มีเน็ต
+            try {
+                const cached = JSON.parse(localStorage.getItem(LOCAL_DB_CACHE_KEY) || '[]');
+                indexAttendees(cached);
+            } catch (e) {}
+
+            // 2. โหลดไฟล์ Static JSON ล่าสุดจาก github.io
+            try {
+                const res = await fetch('../data/attendees.json?t=' + Date.now(), { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.attendees)) {
+                        indexAttendees(data.attendees);
+                        persistLocalCache();
+                        persistCheckedInSet();
+                    }
+                }
+            } catch (e) {
+                // ออฟไลน์: ใช้ข้อมูลจาก localStorage ต่อไปได้
+            }
+        }
+
+        async function flushSyncQueue() {
+            if (isSyncingBatch || pendingSyncQueue.length === 0 || !authToken || !HAS_REAL_BACKEND) return;
+            isSyncingBatch = true;
+            const batch = pendingSyncQueue.slice(0, BATCH_SYNC_MAX_ITEMS);
+            try {
+                const res = await callGasApi({
+                    action: 'batch_checkin',
+                    token: authToken,
+                    items: batch
+                });
+                if (isUnauthorizedResponse(res)) {
+                    logoutStaff(res.message || 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+                    return;
+                }
+                if (res && res.status === 'success') {
+                    pendingSyncQueue.splice(0, batch.length);
+                    persistPendingQueue();
+                }
+            } catch (e) {
+                // เก็บไว้ใน localStorage แล้วลองใหม่รอบถัดไป
+            } finally {
+                isSyncingBatch = false;
+            }
+        }
+
+        function startBatchSyncLoop() {
+            persistPendingQueue();
+            if (batchSyncTimer) clearInterval(batchSyncTimer);
+            batchSyncTimer = setInterval(flushSyncQueue, BATCH_SYNC_INTERVAL_MS);
+        }
 
         const stationInput = document.getElementById('stationInput');
         stationInput.value = localStorage.getItem('w5_scan_station') || '';
@@ -185,6 +303,8 @@
             document.getElementById('loginSection').classList.add('d-none');
             document.getElementById('scannerApp').classList.remove('d-none');
             document.getElementById('manualCodeInput').focus();
+            loadLocalAttendees();
+            startBatchSyncLoop();
         }
 
         function logoutStaff(reason = '') {
@@ -227,6 +347,10 @@
         });
 
         document.getElementById('logoutBtn').addEventListener('click', () => logoutStaff());
+        document.getElementById('syncNowBtn').addEventListener('click', async () => {
+            await flushSyncQueue();
+            await loadLocalAttendees();
+        });
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -332,20 +456,81 @@
             }
         });
 
-        async function processScan(epassId) {
-            const mode = 'checkin';
+        function renderScanSuccess(r, message) {
+            const resultCard = document.getElementById('scanResultCard');
+            playBeep(true);
+            sessionSuccessCount++;
+            document.getElementById('localScanCount').textContent = sessionSuccessCount.toLocaleString();
+            resultCard.innerHTML = `
+                <div class="alert alert-success border-success">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> ${escapeHtml(message)}</h6>
+                    <div class="small">
+                        <div><strong>รหัส:</strong> ${escapeHtml(r.epass_id)} | <strong>ผู้ปกครอง:</strong> ${escapeHtml(r.parent_name)}</div>
+                        <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass ? window.Wing5EPass.formatVehicle(r) : (r.vehicle || '-'))}</div>
+                        <div class="mt-1 p-2 bg-white rounded border text-dark">
+                            <div><strong>ผู้ติดตาม (ผู้ใหญ่รวม ${r.total_adults || 0} คน):</strong> ${escapeHtml(r.followers_summary || '-')}</div>
+                            <div class="mt-1"><strong>จำนวนเด็ก (${r.children_count || 0} คน):</strong> ${escapeHtml(r.children_summary || '-')}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function renderScanDuplicate(r, message) {
+            const resultCard = document.getElementById('scanResultCard');
+            playBeep(false);
+            resultCard.innerHTML = `
+                <div class="alert alert-danger border-danger">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-1"></i> แจ้งเตือน: ทำรายการซ้ำ!</h6>
+                    <div class="small">${escapeHtml(message)}</div>
+                    <div class="small mt-1">ผู้ปกครอง: ${escapeHtml(r.parent_name)} (เด็ก ${r.children_count || 0} คน)</div>
+                </div>`;
+        }
+
+        function recordLocalCheckin(epassId, record, station) {
+            checkedInSet.add(epassId);
+            persistCheckedInSet();
+            record.checked_in = true;
+            localAttendeeMap.set(epassId, record);
+
+            pendingSyncQueue.push({
+                epass_id: epassId,
+                mode: 'checkin',
+                station: station,
+                scanned_at: new Date().toISOString()
+            });
+            persistPendingQueue();
+
+            if (pendingSyncQueue.length >= BATCH_SYNC_TRIGGER_COUNT) {
+                flushSyncQueue();
+            }
+        }
+
+        async function processScan(rawEpassId) {
+            const epassId = String(rawEpassId || '').trim().toUpperCase();
             const station = stationInput.value.trim() || 'จุดคัดกรองเข้างาน';
             const resultCard = document.getElementById('scanResultCard');
             resultCard.style.display = 'block';
-            resultCard.innerHTML = '<div class="alert alert-info py-2 mb-0"><span class="spinner-border spinner-border-sm me-2"></span>กำลังตรวจสอบรหัส <strong>' + escapeHtml(epassId) + '</strong>...</div>';
+
+            // 1. ค้นหาใน localAttendeeMap (จากไฟล์ Static JSON) ก่อน -> 0 วินาที
+            const localRecord = localAttendeeMap.get(epassId);
+            if (localRecord) {
+                if (checkedInSet.has(epassId) || localRecord.checked_in) {
+                    renderScanDuplicate(localRecord, 'E-Pass นี้ได้ทำการสแกนเข้างานไปแล้ว');
+                    return;
+                }
+                recordLocalCheckin(epassId, localRecord, station);
+                renderScanSuccess(localRecord, 'เช็คอินสำเร็จ (Local-First 0 วินาที)');
+                return;
+            }
+
+            // 2. ถ้าไม่เจอใน JSON -> ยิง Request พิเศษ (action: 'verify_ticket') ไปเช็กใน Google Sheets แค่ใบเดียว
+            resultCard.innerHTML = '<div class="alert alert-info py-2 mb-0"><span class="spinner-border spinner-border-sm me-2"></span>ไม่พบในฐานข้อมูลเครื่อง กำลังตรวจสอบผู้ลงทะเบียนหน้างาน <strong>' + escapeHtml(epassId) + '</strong>...</div>';
 
             try {
                 const res = await callGasApiWithRetry({
-                    action: 'scan',
+                    action: 'verify_ticket',
                     token: authToken,
-                    epass_id: epassId,
-                    mode: mode,
-                    station: station
+                    epass_id: epassId
                 });
 
                 if (isUnauthorizedResponse(res)) {
@@ -353,40 +538,35 @@
                     return;
                 }
 
-                if (res.status === 'success') {
-                    playBeep(true);
-                    sessionSuccessCount++;
-                    document.getElementById('localScanCount').textContent = sessionSuccessCount.toLocaleString();
+                // 3. เมื่อ GAS ตอบกลับมาว่ามีข้อมูลจริง -> บันทึกเข้า localAttendeeMap ทันที
+                if (res.status === 'success' && res.record) {
+                    const r = res.record;
+                    localAttendeeMap.set(epassId, r);
+                    persistLocalCache();
+                    updateLocalDbBadge();
 
-                    const r = res.record;
-                    resultCard.innerHTML = `
-                        <div class="alert alert-success border-success">
-                            <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> ${escapeHtml(res.message)}</h6>
-                            <div class="small">
-                                <div><strong>รหัส:</strong> ${escapeHtml(r.epass_id)} | <strong>ผู้ปกครอง:</strong> ${escapeHtml(r.parent_name)}</div>
-                                <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass.formatVehicle(r))}</div>
-                                <div class="mt-1 p-2 bg-white rounded border text-dark">
-                                    <div><strong>ผู้ติดตาม (ผู้ใหญ่รวม ${r.total_adults} คน):</strong> ${escapeHtml(r.followers_summary || '-')}</div>
-                                    <div class="mt-1"><strong>จำนวนเด็ก (${r.children_count} คน):</strong> ${escapeHtml(r.children_summary || '-')}</div>
-                                </div>
-                            </div>
-                        </div>`;
-                } else if (res.status === 'duplicate') {
-                    playBeep(false);
-                    const r = res.record;
-                    resultCard.innerHTML = `
-                        <div class="alert alert-danger border-danger">
-                            <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-1"></i> แจ้งเตือน: ทำรายการซ้ำ!</h6>
-                            <div class="small">${escapeHtml(res.message)}</div>
-                            <div class="small mt-1">ผู้ปกครอง: ${escapeHtml(r.parent_name)} (เด็ก ${r.children_count} คน)</div>
-                        </div>`;
+                    if (checkedInSet.has(epassId) || r.checked_in) {
+                        checkedInSet.add(epassId);
+                        persistCheckedInSet();
+                        renderScanDuplicate(r, 'E-Pass นี้ได้ทำการสแกนเข้างานไปแล้ว');
+                        return;
+                    }
+
+                    recordLocalCheckin(epassId, r, station);
+                    renderScanSuccess(r, res.message || 'เช็คอินสำเร็จ (ยืนยันจากเซิร์ฟเวอร์และบันทึกเข้าเครื่องแล้ว)');
+                } else if (res.status === 'duplicate' && res.record) {
+                    localAttendeeMap.set(epassId, res.record);
+                    checkedInSet.add(epassId);
+                    persistLocalCache();
+                    persistCheckedInSet();
+                    renderScanDuplicate(res.record, res.message || 'ทำรายการซ้ำ');
                 } else {
                     playBeep(false);
-                    resultCard.innerHTML = `<div class="alert alert-warning">${escapeHtml(res.message)}</div>`;
+                    resultCard.innerHTML = `<div class="alert alert-warning">${escapeHtml(res.message || 'ไม่พบข้อมูลรหัส E-Pass นี้')}</div>`;
                 }
             } catch (err) {
                 playBeep(false);
-                resultCard.innerHTML = '<div class="alert alert-danger">ระบบมีผู้ใช้งานหนาแน่นหรือขาดการเชื่อมต่อ กรุณาสแกนใหม่อีกครั้ง</div>';
+                resultCard.innerHTML = '<div class="alert alert-danger">ไม่พบในฐานข้อมูลเครื่อง และไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง</div>';
             }
         }
 
