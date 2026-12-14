@@ -198,23 +198,86 @@
         }
     }
 
+    function buildStatsFromRegistrations(list) {
+        const stats = {
+            total_families: list.length,
+            checked_in_families: 0,
+            gift_claimed_families: 0,
+            total_adults: 0,
+            total_adult_male: 0,
+            total_adult_female: 0,
+            total_children: 0,
+            child_male: 0,
+            child_female: 0,
+            checked_in_children: 0
+        };
+        list.forEach(r => {
+            if (r.checkin_status === 'เข้างานแล้ว') {
+                stats.checked_in_families += 1;
+                stats.checked_in_children += Number(r.children_count || 0);
+            }
+            if (r.gift_status === 'รับแล้ว') stats.gift_claimed_families += 1;
+            const adults = Number(r.total_adults || 0);
+            const male = (r.parent_gender === 'ชาย' ? 1 : 0) + Number(r.follower_male || 0);
+            const female = (r.parent_gender === 'หญิง' ? 1 : 0) + Number(r.follower_female || 0);
+            stats.total_adults += adults;
+            stats.total_adult_male += male;
+            stats.total_adult_female += female;
+            stats.total_children += Number(r.children_count || 0);
+        });
+        return stats;
+    }
+
+    async function fetchStaticJsonFallback() {
+        try {
+            const resp = await fetch('../data/registrations.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!resp.ok) return null;
+            const json = await resp.json();
+            const list = Array.isArray(json) ? json : (json.registrations || []);
+            return {
+                status: 'success',
+                _fromStaticFallback: true,
+                stats: json.stats || buildStatsFromRegistrations(list),
+                registrations: list
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
     async function fetchDashboardData() {
         if (!HAS_REAL_BACKEND) {
             return DEMO_DATA;
         }
-        const res = await callGasApiWithRetry({
-            action: 'getDashboard',
-            token: getAuthToken()
-        });
-        if (res.status !== 'success') {
-            if (res.message && res.message.includes('หมดอายุ')) {
-                setAuthToken('');
-                showLoginView('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
-                throw new Error('SESSION_EXPIRED');
+        try {
+            const res = await callGasApiWithRetry({
+                action: 'getDashboard',
+                token: getAuthToken()
+            });
+            if (res.status !== 'success') {
+                if (res.message && res.message.includes('หมดอายุ')) {
+                    setAuthToken('');
+                    showLoginView('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
+                    throw new Error('SESSION_EXPIRED');
+                }
+                const fallback = await fetchStaticJsonFallback();
+                if (fallback) return fallback;
+                throw new Error(res.message || 'ไม่สามารถโหลดข้อมูลได้');
             }
-            throw new Error(res.message || 'ไม่สามารถโหลดข้อมูลได้');
+            try {
+                localStorage.setItem('w5_admin_dashboard_cache', JSON.stringify(res));
+            } catch (e) {}
+            return res;
+        } catch (err) {
+            if (err.message === 'SESSION_EXPIRED') throw err;
+            const fallback = await fetchStaticJsonFallback();
+            if (fallback) return fallback;
+            try {
+                const cached = localStorage.getItem('w5_admin_dashboard_cache');
+                if (cached) return JSON.parse(cached);
+            } catch (e) {}
+            throw err;
         }
-        return res;
     }
 
     global.Wing5Admin = {
