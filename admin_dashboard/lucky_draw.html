@@ -560,74 +560,69 @@
             }, 80);
 
             try {
-                if (!HAS_REAL_BACKEND) {
-                    clearInterval(interval);
-                    const pool = allRegistrations.filter(r => {
-                        if (r.checkin_status !== 'เข้างานแล้ว' || drawnWinnerIds.includes(r.epass_id)) return false;
-                        if (regType === 'all') return true;
-                        const label = window.Wing5EPass.getRegistrationTypeLabel({ timestamp: r.timestamp });
-                        return regType === 'pre' ? label === 'ลงทะเบียนล่วงหน้า' : label === 'ลงทะเบียนหน้างาน';
-                    });
-                    if (pool.length === 0) {
-                        nameEl.textContent = 'ไม่มีรายชื่อที่เข้างานแล้วเหลือให้สุ่ม';
-                        document.getElementById('winnerCodeDisplay').textContent = '-';
-                        document.getElementById('winnerSubDisplay').textContent = '';
-                    } else {
-                        const pick = pool[Math.floor(Math.random() * pool.length)];
-                        drawnWinnerIds.push(pick.epass_id);
-                        if (!drawnWinnerEpassIds.includes(pick.epass_id)) drawnWinnerEpassIds.push(pick.epass_id);
-                        applyGiftFilter();
-                        playBeep(true);
-                        nameEl.textContent = pick.parent_name;
-                        document.getElementById('winnerCodeDisplay').textContent = 'รหัส E-Pass: ' + pick.epass_id;
-                        document.getElementById('winnerSubDisplay').textContent = `เด็ก ${pick.children_count} คน (โหมดสาธิต)`;
-                        const histList = document.getElementById('winnerHistoryList');
-                        if (drawnWinnerIds.length === 1) histList.innerHTML = '';
-                        const li = document.createElement('li');
-                        li.textContent = `${pick.parent_name} (${pick.epass_id})`;
-                        histList.prepend(li);
-                    }
-                    return;
-                }
-
-                const res = await callGasApi({
-                    action: 'luckyDraw',
-                    token: getAuthToken(),
-                    target: target,
-                    reg_type: regType,
-                    exclude_ids: drawnWinnerIds
+                // สร้างรายการผู้มีสิทธิ์สุ่มจากข้อมูลที่โหลดมาแล้ว (รองรับทั้ง pre / all / onsite)
+                const eligibleRegistrations = allRegistrations.filter(r => {
+                    if (r.checkin_status !== 'เข้างานแล้ว') return false;
+                    if (regType === 'all') return true;
+                    const label = window.Wing5EPass.getRegistrationTypeLabel({ timestamp: r.timestamp });
+                    return regType === 'pre' ? label === 'ลงทะเบียนล่วงหน้า' : label === 'ลงทะเบียนหน้างาน';
                 });
+
+                let candidates = [];
+                if (target === 'children') {
+                    eligibleRegistrations.forEach(r => {
+                        const kids = parseChildrenList(r);
+                        kids.forEach((kidName, idx) => {
+                            const drawId = `${r.epass_id}#C${idx}`;
+                            if (!drawnWinnerIds.includes(drawId)) {
+                                candidates.push({
+                                    draw_id: drawId,
+                                    epass_id: r.epass_id,
+                                    winner_name: kidName,
+                                    sub_info: `ผู้ปกครอง: ${r.parent_name}`
+                                });
+                            }
+                        });
+                    });
+                } else {
+                    eligibleRegistrations.forEach(r => {
+                        if (!drawnWinnerIds.includes(r.epass_id)) {
+                            candidates.push({
+                                draw_id: r.epass_id,
+                                epass_id: r.epass_id,
+                                winner_name: r.parent_name,
+                                sub_info: `เด็ก ${r.children_count || 0} คน`
+                            });
+                        }
+                    });
+                }
 
                 clearInterval(interval);
 
-                if (res.message && res.message.includes('หมดอายุ')) {
-                    setAuthToken('');
-                    showLoginView('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+                if (candidates.length === 0) {
+                    nameEl.textContent = 'ไม่พบรายชื่อผู้มีสิทธิ์สุ่มในกลุ่มนี้';
+                    document.getElementById('winnerCodeDisplay').textContent = '-';
+                    document.getElementById('winnerSubDisplay').textContent = '';
                     return;
                 }
 
-                if (res.status === 'success') {
-                    playBeep(true);
-                    const w = res.winner;
-                    drawnWinnerIds.push(w.draw_id);
-                    if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) {
-                        drawnWinnerEpassIds.push(w.epass_id);
-                    }
-                    applyGiftFilter();
-                    nameEl.textContent = w.winner_name;
-                    document.getElementById('winnerCodeDisplay').textContent = 'รหัส E-Pass: ' + w.epass_id;
-                    document.getElementById('winnerSubDisplay').textContent = w.sub_info;
-
-                    const histList = document.getElementById('winnerHistoryList');
-                    if (drawnWinnerIds.length === 1) histList.innerHTML = '';
-                    const li = document.createElement('li');
-                    li.textContent = `${w.winner_name} (${w.epass_id})`;
-                    histList.prepend(li);
-                } else {
-                    nameEl.textContent = res.message;
-                    document.getElementById('winnerCodeDisplay').textContent = '-';
-                    document.getElementById('winnerSubDisplay').textContent = '';
+                const w = candidates[Math.floor(Math.random() * candidates.length)];
+                drawnWinnerIds.push(w.draw_id);
+                if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) {
+                    drawnWinnerEpassIds.push(w.epass_id);
                 }
+                applyGiftFilter();
+                playBeep(true);
+
+                nameEl.textContent = w.winner_name;
+                document.getElementById('winnerCodeDisplay').textContent = 'รหัส E-Pass: ' + w.epass_id;
+                document.getElementById('winnerSubDisplay').textContent = w.sub_info;
+
+                const histList = document.getElementById('winnerHistoryList');
+                if (drawnWinnerIds.length === 1) histList.innerHTML = '';
+                const li = document.createElement('li');
+                li.textContent = `${w.winner_name} (${w.epass_id})`;
+                histList.prepend(li);
             } catch (err) {
                 clearInterval(interval);
                 nameEl.textContent = 'เกิดข้อผิดพลาดในการสุ่ม';
