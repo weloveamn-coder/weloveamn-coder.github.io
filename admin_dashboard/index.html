@@ -125,12 +125,12 @@
                         </a>
                     </div>
                     <div class="col-6 col-md-4 col-lg">
-                        <a href="../checkin/index.html" target="_blank" class="quick-link-card p-3 h-100">
+                        <a href="./vehicles.html" class="quick-link-card p-3 h-100 border-success-subtle">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bi bi-qr-code-scan fs-4 text-success"></i>
-                                <span class="fw-bold">สแกนเข้างาน</span>
+                                <i class="bi bi-car-front-fill fs-4 text-success"></i>
+                                <span class="fw-bold">ข้อมูลยานพาหนะ</span>
                             </div>
-                            <div class="text-muted small">จุดคัดกรองหน้างาน</div>
+                            <div class="text-muted small">ค้นหาทะเบียนรถ & ติดต่อเจ้าของ</div>
                         </a>
                     </div>
                     <div class="col-6 col-md-6 col-lg">
@@ -214,7 +214,11 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <script>
+        if (window.ChartDataLabels) {
+            Chart.register(window.ChartDataLabels);
+        }
         const { initAdminAuth, fetchDashboardData } = window.Wing5Admin;
         let participantsChartInstance = null;
         let statusChartInstance = null;
@@ -252,7 +256,12 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom' }
+                        legend: { position: 'bottom' },
+                        datalabels: {
+                            color: '#ffffff',
+                            font: { weight: 'bold', size: 13 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
                     }
                 }
             });
@@ -292,7 +301,12 @@
                         y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
                     },
                     plugins: {
-                        legend: { position: 'bottom' }
+                        legend: { position: 'bottom' },
+                        datalabels: {
+                            color: '#0f172a',
+                            font: { weight: 'bold', size: 12 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
                     }
                 }
             });

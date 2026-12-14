@@ -115,19 +115,20 @@
                     <table class="table table-hover align-middle mb-0 small">
                         <thead class="table-light sticky-top">
                             <tr>
+                                <th class="sortable-th" data-sort="timestamp" style="cursor:pointer;">วันเวลา <i class="bi bi-arrow-down-up text-muted"></i></th>
                                 <th>รหัส E-Pass</th>
                                 <th>ผู้ลงทะเบียน</th>
-                                <th>เบอร์โทร</th>
-                                <th>ผู้ใหญ่ / เด็ก</th>
+                                <th>ผู้ติดตาม</th>
+                                <th>รายชื่อเด็ก & สถานะรางวัล</th>
                                 <th>ยานพาหนะ</th>
-                                <th>สถานะเข้างาน</th>
-                                <th>สถานะของรางวัล</th>
+                                <th class="sortable-th" data-sort="checkin" style="cursor:pointer;">เข้างาน <i class="bi bi-arrow-down-up text-muted"></i></th>
+                                <th class="sortable-th" data-sort="gift" style="cursor:pointer;">ของรางวัล <i class="bi bi-arrow-down-up text-muted"></i></th>
                                 <th class="text-center">QR Code</th>
                             </tr>
                         </thead>
                         <tbody id="registrationTableBody">
                             <tr>
-                                <td colspan="8" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td>
+                                <td colspan="9" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -167,26 +168,88 @@
         const adminQrModal = new bootstrap.Modal(document.getElementById('adminQrModal'));
         let allRegistrations = [];
         let activeModalTicket = null;
+        let sortState = { key: 'timestamp', asc: false };
+
+        function getClaimedChildrenMap() {
+            try {
+                const raw = localStorage.getItem('w5_lucky_draw_state');
+                if (!raw) return {};
+                const parsed = JSON.parse(raw);
+                return parsed.claimedByEpass || {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function formatChildrenWithGiftStatus(item, claimedMap) {
+            const raw = String(item.children_summary || '').trim();
+            if (!raw || raw === '-') return '<span class="text-muted">-</span>';
+            const kids = raw.split(',').map(s => s.trim()).filter(Boolean);
+            const claimedKids = (claimedMap[item.epass_id] && Array.isArray(claimedMap[item.epass_id].children))
+                ? claimedMap[item.epass_id].children
+                : [];
+            return kids.map(kid => {
+                const gotGift = claimedKids.includes(kid) || (item.gift_status === 'รับแล้ว' && claimedKids.length === 0);
+                const badge = gotGift
+                    ? '<span class="badge bg-success-subtle text-success ms-1">รับแล้ว</span>'
+                    : '<span class="badge bg-light text-muted border ms-1">ยังไม่รับ</span>';
+                return `<div class="mb-1">${escapeHtml(kid)} ${badge}</div>`;
+            }).join('');
+        }
 
         async function loadData() {
             const tbody = document.getElementById('registrationTableBody');
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
             try {
                 const res = await fetchDashboardData();
                 allRegistrations = res.registrations || [];
-                renderTable(allRegistrations);
+                applyFilterAndSort();
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
             }
+        }
+
+        function applyFilterAndSort() {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            let list = q
+                ? allRegistrations.filter(r =>
+                    String(r.epass_id || '').toLowerCase().includes(q) ||
+                    String(r.parent_name || '').toLowerCase().includes(q) ||
+                    String(r.phone || '').toLowerCase().includes(q) ||
+                    String(r.vehicle_plate || '').toLowerCase().includes(q) ||
+                    String(r.followers_summary || '').toLowerCase().includes(q) ||
+                    String(r.children_summary || '').toLowerCase().includes(q)
+                )
+                : [...allRegistrations];
+
+            list.sort((a, b) => {
+                let valA = '';
+                let valB = '';
+                if (sortState.key === 'timestamp') {
+                    valA = String(a.timestamp || '');
+                    valB = String(b.timestamp || '');
+                } else if (sortState.key === 'checkin') {
+                    valA = a.checkin_status === 'เข้างานแล้ว' ? '1' : '0';
+                    valB = b.checkin_status === 'เข้างานแล้ว' ? '1' : '0';
+                } else if (sortState.key === 'gift') {
+                    valA = a.gift_status === 'รับแล้ว' ? '1' : '0';
+                    valB = b.gift_status === 'รับแล้ว' ? '1' : '0';
+                }
+                const cmp = valA.localeCompare(valB, 'th');
+                return sortState.asc ? cmp : -cmp;
+            });
+
+            renderTable(list);
         }
 
         function renderTable(list) {
             const tbody = document.getElementById('registrationTableBody');
+            const claimedMap = getClaimedChildrenMap();
             document.getElementById('tableCountBadge').textContent = `แสดง ${list.length} จาก ${allRegistrations.length} รายการ`;
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูลที่ค้นหา</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">ไม่พบข้อมูลที่ค้นหา</td></tr>';
                 return;
             }
 
@@ -200,17 +263,20 @@
                     ? `<span class="badge bg-warning-subtle text-dark">รับแล้ว</span>`
                     : `<span class="badge bg-light text-muted border">ยังไม่รับ</span>`;
 
-                const vehicleText = [item.vehicle_type, item.vehicle_plate].filter(v => v && v !== '-').join(' • ') || '-';
+                const vehicleText = [item.vehicle_type, item.vehicle_brand, item.vehicle_color, item.vehicle_plate]
+                    .filter(v => v && v !== '-').join(' • ') || '-';
 
                 return `
                     <tr>
+                        <td class="text-muted" style="font-size: 0.78rem; white-space: nowrap;">${escapeHtml(item.timestamp || '-')}</td>
                         <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
                         <td>
                             <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
-                            <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.nationality)} • ต.${escapeHtml(item.subdistrict)} จ.${escapeHtml(item.province)}</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.phone)} • ${escapeHtml(item.nationality)}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">ต.${escapeHtml(item.subdistrict)} จ.${escapeHtml(item.province)}</div>
                         </td>
-                        <td>${escapeHtml(item.phone)}</td>
-                        <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
+                        <td style="max-width: 180px;">${escapeHtml(item.followers_summary || '-')}</td>
+                        <td style="min-width: 210px;">${formatChildrenWithGiftStatus(item, claimedMap)}</td>
                         <td>${escapeHtml(vehicleText)}</td>
                         <td>${checkinBadge}</td>
                         <td>${giftBadge}</td>
@@ -224,26 +290,26 @@
             }).join('');
         }
 
+        document.querySelectorAll('.sortable-th').forEach(th => {
+            th.addEventListener('click', () => {
+                const key = th.dataset.sort;
+                if (sortState.key === key) {
+                    sortState.asc = !sortState.asc;
+                } else {
+                    sortState.key = key;
+                    sortState.asc = true;
+                }
+                applyFilterAndSort();
+            });
+        });
+
         document.getElementById('registrationTableBody').addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-show-qr');
             if (!btn) return;
             openQrModal(btn.dataset.epassId);
         });
 
-        document.getElementById('searchInput').addEventListener('input', (e) => {
-            const q = e.target.value.trim().toLowerCase();
-            if (!q) {
-                renderTable(allRegistrations);
-                return;
-            }
-            const filtered = allRegistrations.filter(r =>
-                String(r.epass_id || '').toLowerCase().includes(q) ||
-                String(r.parent_name || '').toLowerCase().includes(q) ||
-                String(r.phone || '').toLowerCase().includes(q) ||
-                String(r.vehicle_plate || '').toLowerCase().includes(q)
-            );
-            renderTable(filtered);
-        });
+        document.getElementById('searchInput').addEventListener('input', applyFilterAndSort);
 
         document.getElementById('refreshDataBtn').addEventListener('click', loadData);
 

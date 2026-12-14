@@ -615,9 +615,9 @@
             btn.disabled = true;
 
             const nameEl = document.getElementById('winnerNameDisplay');
-            const interval = setInterval(() => {
-                nameEl.textContent = 'กำลังสุ่มรายชื่อ... ' + Math.floor(1000 + Math.random() * 9000);
-            }, 80);
+            const codeEl = document.getElementById('winnerCodeDisplay');
+            const subEl = document.getElementById('winnerSubDisplay');
+            let interval = null;
 
             try {
                 // สร้างรายการผู้มีสิทธิ์สุ่มจากข้อมูลที่โหลดมาแล้ว (รองรับทั้ง pre / all / onsite)
@@ -657,14 +657,24 @@
                     });
                 }
 
-                clearInterval(interval);
-
                 if (candidates.length === 0) {
                     nameEl.textContent = 'ไม่พบรายชื่อผู้มีสิทธิ์สุ่มในกลุ่มนี้';
-                    document.getElementById('winnerCodeDisplay').textContent = '-';
-                    document.getElementById('winnerSubDisplay').textContent = '';
+                    codeEl.textContent = '-';
+                    subEl.textContent = '';
                     return;
                 }
+
+                // หมุนสุ่มรายชื่อจากผู้มีสิทธิ์เป็นเวลา 10 วินาที
+                interval = setInterval(() => {
+                    const preview = candidates[Math.floor(Math.random() * candidates.length)];
+                    nameEl.textContent = preview.winner_name;
+                    codeEl.textContent = 'กำลังสุ่ม... ' + preview.epass_id;
+                    subEl.textContent = preview.sub_info;
+                }, 90);
+
+                await new Promise(resolve => setTimeout(resolve, 10000));
+                clearInterval(interval);
+                interval = null;
 
                 const w = candidates[Math.floor(Math.random() * candidates.length)];
                 drawnWinnerIds.push(w.draw_id);
