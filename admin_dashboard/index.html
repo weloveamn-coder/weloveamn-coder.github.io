@@ -186,9 +186,9 @@
                 </div>
             </div>
 
-            <!-- กราฟแสดงข้อมูล -->
+            <!-- กราฟแสดงข้อมูล (แถวละ 2 กราฟ) -->
             <div class="row g-4">
-                <div class="col-lg-4">
+                <div class="col-lg-6">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
                             <i class="bi bi-bar-chart-fill text-primary me-2"></i>สัดส่วนผู้ลงทะเบียน (ผู้ใหญ่ / เด็ก)
@@ -198,7 +198,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-4">
+                <div class="col-lg-6">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
                             <i class="bi bi-gift-fill text-success me-2"></i>สถานะการรับของรางวัล (ครอบครัว)
@@ -208,13 +208,23 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-4">
+                <div class="col-lg-6">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
                             <i class="bi bi-car-front-fill text-info me-2"></i>ยานพาหนะแยกตามประเภทรถ
                         </h6>
                         <div style="height: 280px;">
                             <canvas id="vehiclesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-qr-code-scan text-warning me-2"></i>ปริมาณการสแกนแยกตามจุด/ช่องสแกน
+                        </h6>
+                        <div style="height: 280px;">
+                            <canvas id="stationsChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -233,6 +243,7 @@
         let participantsChartInstance = null;
         let statusChartInstance = null;
         let vehiclesChartInstance = null;
+        let stationsChartInstance = null;
 
         function renderStats(stats) {
             document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
@@ -308,21 +319,18 @@
             });
 
             const { giftClaimed, wonUnclaimed, notWon } = getLuckyDrawSummary(stats, registrations);
-
             const sCtx = document.getElementById('statusChart').getContext('2d');
             if (statusChartInstance) statusChartInstance.destroy();
             statusChartInstance = new Chart(sCtx, {
                 type: 'bar',
                 data: {
                     labels: ['ได้รางวัล (รับแล้ว)', 'ได้รางวัล (ยังไม่รับ)', 'ไม่ได้รางวัล'],
-                    datasets: [
-                        {
-                            label: 'จำนวนครอบครัว',
-                            data: [giftClaimed, wonUnclaimed, notWon],
-                            backgroundColor: ['#10b981', '#f59e0b', '#cbd5e1'],
-                            borderRadius: 6
-                        }
-                    ]
+                    datasets: [{
+                        label: 'จำนวนครอบครัว',
+                        data: [giftClaimed, wonUnclaimed, notWon],
+                        backgroundColor: ['#10b981', '#f59e0b', '#cbd5e1'],
+                        borderRadius: 6
+                    }]
                 },
                 options: {
                     responsive: true,
@@ -344,7 +352,6 @@
                 }
             });
 
-            // กราฟยานพาหนะแยกตามประเภทรถ
             const vehicleCounts = {};
             registrations.forEach(r => {
                 const vType = String(r.vehicle_type || '').trim();
@@ -364,6 +371,43 @@
                         label: 'จำนวน (คัน)',
                         data: vData.length > 0 ? vData : [0],
                         backgroundColor: ['#0ea5e9', '#6366f1', '#14b8a6', '#f97316', '#ec4899'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            color: '#0f172a',
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 2,
+                            font: { weight: 'bold', size: 13 },
+                            formatter: (val) => val
+                        }
+                    }
+                }
+            });
+
+            const stationCounts = stats.station_counts || {};
+            const stLabels = Object.keys(stationCounts);
+            const stData = stLabels.map(k => stationCounts[k]);
+
+            const stCtx = document.getElementById('stationsChart').getContext('2d');
+            if (stationsChartInstance) stationsChartInstance.destroy();
+            stationsChartInstance = new Chart(stCtx, {
+                type: 'bar',
+                data: {
+                    labels: stLabels.length > 0 ? stLabels : ['รอข้อมูลช่องสแกนจาก Code.gs'],
+                    datasets: [{
+                        label: 'จำนวนสแกน (ครั้ง)',
+                        data: stData.length > 0 ? stData : [0],
+                        backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'],
                         borderRadius: 6
                     }]
                 },
