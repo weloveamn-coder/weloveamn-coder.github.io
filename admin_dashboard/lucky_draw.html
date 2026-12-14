@@ -467,18 +467,20 @@
             const quota = getGiftQuota(item);
             const claimed = getGiftClaimedCount(item);
             const isFullyClaimed = claimed >= quota;
+            const allKids = parseChildrenList(item);
             const childrenList = Array.isArray(drawnWinnerChildren[item.epass_id]) && drawnWinnerChildren[item.epass_id].length > 0
                 ? drawnWinnerChildren[item.epass_id]
-                : parseChildrenList(item);
+                : allKids;
             const claimedChildren = Array.isArray(item._claimedChildren) ? item._claimedChildren : [];
             const remainingChildren = childrenList.filter(c => !claimedChildren.includes(c));
             playBeep(!isFullyClaimed);
 
-            const childSelectorHtml = (!isFullyClaimed && remainingChildren.length > 1)
+            const selectorOptions = remainingChildren.length > 0 ? remainingChildren : allKids;
+            const childSelectorHtml = (!isFullyClaimed && allKids.length > 1)
                 ? `<div class="mt-2">
                         <label for="giftChildSelect" class="form-label small fw-semibold mb-1">เลือกเด็กที่มารับรางวัล:</label>
                         <select class="form-select form-select-sm" id="giftChildSelect">
-                            ${(remainingChildren.length > 0 ? remainingChildren : childrenList).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+                            ${selectorOptions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
                         </select>
                    </div>`
                 : '';
@@ -533,6 +535,7 @@
                             epass_id: epassId,
                             mode: 'gift',
                             station: 'จุดรับของรางวัล',
+                            timestamp: new Date().toISOString(),
                             client_time: new Date().toISOString()
                         }]
                     });
