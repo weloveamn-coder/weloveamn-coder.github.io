@@ -267,7 +267,8 @@
                     const claimedMap = parsed.claimedByEpass || {};
                     wonIds.forEach(id => {
                         const reg = registrations.find(r => r.epass_id === id);
-                        const isClaimedOnServer = reg && reg.gift_status === 'รับแล้ว';
+                        if (!reg) return;
+                        const isClaimedOnServer = reg.gift_status === 'รับแล้ว';
                         const isClaimedLocal = claimedMap[id] && Number(claimedMap[id].count || 0) > 0;
                         if (!isClaimedOnServer && !isClaimedLocal) wonUnclaimed++;
                     });
