@@ -132,6 +132,20 @@
     function initAdminAuth(onAuthenticated) {
         const loginForm = document.getElementById('adminLoginForm');
         const logoutBtn = document.getElementById('logoutBtn');
+        const togglePwdBtn = document.getElementById('togglePasswordBtn');
+        const pwdInput = document.getElementById('adminPassword');
+
+        if (togglePwdBtn && pwdInput) {
+            togglePwdBtn.addEventListener('click', () => {
+                const isPassword = pwdInput.type === 'password';
+                pwdInput.type = isPassword ? 'text' : 'password';
+                const icon = togglePwdBtn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('bi-eye', !isPassword);
+                    icon.classList.toggle('bi-eye-slash', isPassword);
+                }
+            });
+        }
 
         if (loginForm) {
             loginForm.addEventListener('submit', async (e) => {
@@ -150,7 +164,7 @@
                 loginBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังตรวจสอบ...';
 
                 try {
-                    const res = await callGasApi({ action: 'admin_login', password });
+                    const res = await callGasApi({ action: 'login', password });
                     if (res.status === 'success') {
                         setAuthToken(res.token);
                         showAdminView();

@@ -62,7 +62,12 @@
             <form id="adminLoginForm">
                 <div class="mb-3">
                     <label for="adminPassword" class="form-label fw-medium">รหัสผ่านเจ้าหน้าที่</label>
-                    <input type="password" class="form-control form-control-lg" id="adminPassword" placeholder="กรอกรหัสผ่าน" required>
+                    <div class="input-group input-group-lg">
+                        <input type="password" class="form-control" id="adminPassword" placeholder="กรอกรหัสผ่าน" required>
+                        <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="แสดงหรือซ่อนรหัสผ่าน">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="loginError" class="alert alert-danger py-2 small d-none"></div>
                 <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="loginBtn">
