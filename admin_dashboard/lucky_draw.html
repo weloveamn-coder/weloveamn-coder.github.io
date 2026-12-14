@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <script src="../config.js" onerror="console.warn('ไม่พบ config.js — กำลังทำงานในโหมดสาธิต')"></script>
     <script src="../crypto-helper.js"></script>
+    <script src="../epass-card.js?v=20261213"></script>
     <script src="./admin-common.js?v=20261214b"></script>
     <style>
         body {
@@ -106,7 +107,17 @@
                         </h6>
                         <p class="text-muted small mb-3">ระบบจะสุ่มรายชื่อเฉพาะผู้ที่สแกนเข้างานแล้วเท่านั้น (ไม่ซ้ำกับที่สุ่มไปแล้วในรอบนี้)</p>
 
+                        <div class="mb-2">
+                            <label for="drawRegType" class="form-label small fw-semibold mb-1">กลุ่มผู้มีสิทธิ์สุ่ม</label>
+                            <select class="form-select" id="drawRegType">
+                                <option value="pre" selected>เฉพาะลงทะเบียนล่วงหน้า</option>
+                                <option value="all">ทุกคน (ล่วงหน้า + หน้างาน)</option>
+                                <option value="onsite">เฉพาะลงทะเบียนหน้างาน</option>
+                            </select>
+                        </div>
+
                         <div class="mb-3">
+                            <label for="drawTarget" class="form-label small fw-semibold mb-1">ประเภทการสุ่ม</label>
                             <select class="form-select" id="drawTarget">
                                 <option value="children" selected>สุ่มจากรายชื่อเด็กทั้งหมด (ที่เข้างานแล้ว)</option>
                                 <option value="families">สุ่มจากรหัส E-Pass ครอบครัว (ที่เข้างานแล้ว)</option>
@@ -167,31 +178,12 @@
                         <div id="giftVerifyResult" class="d-none mt-3 p-3 rounded-3 border bg-light"></div>
                     </div>
 
-                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-4">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <h6 class="fw-bold text-dark mb-0">
-                                <i class="bi bi-check2-circle text-success me-2"></i>สถานะการรับของรางวัล
+                                <i class="bi bi-hourglass-split text-warning me-2"></i>ได้รางวัล (รอรับของรางวัล)
                             </h6>
-                            <div class="d-flex flex-wrap gap-2">
-                                <span class="badge bg-success-subtle text-success fw-normal px-3 py-2" id="claimedCountBadge">รับแล้ว 0</span>
-                                <span class="badge bg-secondary-subtle text-secondary fw-normal px-3 py-2" id="unclaimedCountBadge">ยังไม่รับ 0</span>
-                            </div>
-                        </div>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-sm-8">
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                                    <input type="text" class="form-control" id="claimedSearchInput" placeholder="ค้นหา (รหัส E-Pass, ชื่อ, เบอร์โทร)...">
-                                </div>
-                            </div>
-                            <div class="col-sm-4">
-                                <select class="form-select" id="giftStatusFilter">
-                                    <option value="all" selected>แสดงทั้งหมด</option>
-                                    <option value="claimed">รับของรางวัลแล้ว</option>
-                                    <option value="unclaimed">ยังไม่มารับรางวัล</option>
-                                </select>
-                            </div>
+                            <span class="badge bg-warning-subtle text-dark fw-normal px-3 py-2" id="unclaimedCountBadge">รอรับ 0</span>
                         </div>
 
                         <div class="table-responsive border rounded-3">
@@ -201,8 +193,41 @@
                                         <th>รหัส E-Pass</th>
                                         <th>ผู้ลงทะเบียน</th>
                                         <th>ผู้ใหญ่ / เด็ก</th>
-                                        <th>สถานะ</th>
-                                        <th>เวลารับของรางวัล</th>
+                                        <th>สิทธิ์รับรางวัล</th>
+                                        <th>จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="unclaimedTableBody">
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายชื่อรอรับรางวัล</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h6 class="fw-bold text-dark mb-0">
+                                <i class="bi bi-check2-circle text-success me-2"></i>รับของรางวัลแล้ว
+                            </h6>
+                            <span class="badge bg-success-subtle text-success fw-normal px-3 py-2" id="claimedCountBadge">รับแล้ว 0</span>
+                        </div>
+
+                        <div class="input-group mb-3">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="claimedSearchInput" placeholder="ค้นหาผู้รับรางวัล (รหัส E-Pass, ชื่อ, เบอร์โทร)...">
+                        </div>
+
+                        <div class="table-responsive border rounded-3">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>รหัส E-Pass</th>
+                                        <th>ผู้ลงทะเบียน</th>
+                                        <th>ผู้ใหญ่ / เด็ก</th>
+                                        <th>รับแล้ว</th>
+                                        <th>เวลารับล่าสุด</th>
                                     </tr>
                                 </thead>
                                 <tbody id="claimedTableBody">
@@ -237,6 +262,22 @@
         let drawnWinnerEpassIds = [];
         let giftScanner = null;
 
+        function parseChildrenList(item) {
+            const raw = String(item.children_summary || '').trim();
+            if (!raw || raw === '-') return [];
+            return raw.split(',').map(s => s.trim()).filter(Boolean);
+        }
+
+        function getGiftQuota(item) {
+            const children = Number(item.children_count || 0);
+            return children > 0 ? children : 1;
+        }
+
+        function getGiftClaimedCount(item) {
+            if (typeof item._claimedCount === 'number') return item._claimedCount;
+            return item.gift_status === 'รับแล้ว' ? 1 : 0;
+        }
+
         function playBeep(success = true) {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -264,60 +305,93 @@
 
         function applyGiftFilter() {
             const q = document.getElementById('claimedSearchInput').value.trim().toLowerCase();
-            const statusFilter = document.getElementById('giftStatusFilter').value;
 
-            const prizePool = allRegistrations.filter(r =>
-                r.gift_status === 'รับแล้ว' || drawnWinnerEpassIds.includes(r.epass_id)
+            const unclaimedWinners = allRegistrations.filter(r =>
+                drawnWinnerEpassIds.includes(r.epass_id) && getGiftClaimedCount(r) < getGiftQuota(r)
             );
 
-            const filtered = prizePool.filter(r => {
-                const isClaimed = r.gift_status === 'รับแล้ว';
-                if (statusFilter === 'claimed' && !isClaimed) return false;
-                if (statusFilter === 'unclaimed' && isClaimed) return false;
-                if (!q) return true;
-                return (
+            const claimedAll = allRegistrations.filter(r => getGiftClaimedCount(r) > 0);
+            const claimedFiltered = q
+                ? claimedAll.filter(r =>
                     String(r.epass_id || '').toLowerCase().includes(q) ||
                     String(r.parent_name || '').toLowerCase().includes(q) ||
                     String(r.phone || '').toLowerCase().includes(q)
-                );
-            });
-            renderClaimedTable(filtered, prizePool);
+                )
+                : claimedAll;
+
+            renderUnclaimedTable(unclaimedWinners);
+            renderClaimedTable(claimedFiltered, claimedAll.length);
         }
 
-        function renderClaimedTable(list, prizePool = []) {
-            const tbody = document.getElementById('claimedTableBody');
-            const claimedTotal = prizePool.filter(r => r.gift_status === 'รับแล้ว').length;
-            const unclaimedTotal = prizePool.length - claimedTotal;
-            document.getElementById('claimedCountBadge').textContent = `รับแล้ว ${claimedTotal}`;
-            document.getElementById('unclaimedCountBadge').textContent = `ได้รางวัล/ยังไม่รับ ${unclaimedTotal}`;
+        function renderUnclaimedTable(list) {
+            const tbody = document.getElementById('unclaimedTableBody');
+            document.getElementById('unclaimedCountBadge').textContent = `รอรับ ${list.length}`;
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายชื่อผู้ได้รับรางวัล</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายชื่อรอรับรางวัล</td></tr>';
                 return;
             }
 
             tbody.innerHTML = list.map(item => {
-                const isClaimed = item.gift_status === 'รับแล้ว';
-                const statusBadge = isClaimed
-                    ? '<span class="badge bg-success-subtle text-success">รับแล้ว</span>'
-                    : '<span class="badge bg-secondary-subtle text-secondary">ยังไม่รับ</span>';
+                const quota = getGiftQuota(item);
+                const claimed = getGiftClaimedCount(item);
                 return `
                     <tr>
                         <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
                         <td>
                             <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
                             <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.phone)}</div>
+                            <div class="text-info-emphasis" style="font-size: 0.76rem;">เด็ก: ${escapeHtml(item.children_summary || '-')}</div>
                         </td>
                         <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
-                        <td>${statusBadge}</td>
+                        <td><span class="badge bg-warning-subtle text-dark">${claimed} / ${quota}</span></td>
+                        <td>
+                            <button type="button" class="btn btn-xs btn-sm btn-outline-primary btn-select-epass" data-epass="${escapeHtml(item.epass_id)}">
+                                ตรวจสอบ/รับ
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderClaimedTable(list, totalClaimedCount) {
+            const tbody = document.getElementById('claimedTableBody');
+            document.getElementById('claimedCountBadge').textContent = `รับแล้ว ${totalClaimedCount}`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีผู้รับของรางวัล</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(item => {
+                const quota = getGiftQuota(item);
+                const claimed = getGiftClaimedCount(item);
+                return `
+                    <tr>
+                        <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
+                        <td>
+                            <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.phone)}</div>
+                            <div class="text-info-emphasis" style="font-size: 0.76rem;">เด็ก: ${escapeHtml(item.children_summary || '-')}</div>
+                            ${Array.isArray(item._claimedChildren) && item._claimedChildren.length > 0 ? `<div class="text-success" style="font-size: 0.75rem;">รับแล้ว: ${escapeHtml(item._claimedChildren.join(', '))}</div>` : ''}
+                        </td>
+                        <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
+                        <td><span class="badge bg-success-subtle text-success">${claimed} / ${quota}</span></td>
                         <td>${escapeHtml(item.gift_time || '-')}</td>
                     </tr>
                 `;
             }).join('');
         }
 
+        document.getElementById('unclaimedTableBody').addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-select-epass');
+            if (!btn) return;
+            document.getElementById('giftEpassInput').value = btn.dataset.epass;
+            verifyGiftTicket(btn.dataset.epass);
+        });
+
         document.getElementById('claimedSearchInput').addEventListener('input', applyGiftFilter);
-        document.getElementById('giftStatusFilter').addEventListener('change', applyGiftFilter);
 
         function verifyGiftTicket(rawCode) {
             const code = String(rawCode || '').trim().toUpperCase();
@@ -337,23 +411,40 @@
             }
 
             const isCheckedIn = item.checkin_status === 'เข้างานแล้ว';
-            const isClaimed = item.gift_status === 'รับแล้ว';
-            playBeep(!isClaimed);
+            const quota = getGiftQuota(item);
+            const claimed = getGiftClaimedCount(item);
+            const isFullyClaimed = claimed >= quota;
+            const childrenList = parseChildrenList(item);
+            const claimedChildren = Array.isArray(item._claimedChildren) ? item._claimedChildren : [];
+            const remainingChildren = childrenList.filter(c => !claimedChildren.includes(c));
+            playBeep(!isFullyClaimed);
+
+            const childSelectorHtml = (!isFullyClaimed && childrenList.length > 1)
+                ? `<div class="mt-2">
+                        <label for="giftChildSelect" class="form-label small fw-semibold mb-1">เลือกเด็กที่มารับรางวัล:</label>
+                        <select class="form-select form-select-sm" id="giftChildSelect">
+                            ${(remainingChildren.length > 0 ? remainingChildren : childrenList).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+                        </select>
+                   </div>`
+                : '';
 
             resultBox.innerHTML = `
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                     <div>
                         <div class="fw-bold text-primary fs-6">${escapeHtml(item.epass_id)} — ${escapeHtml(item.parent_name)}</div>
-                        <div class="small text-muted">ผู้ใหญ่ ${escapeHtml(item.total_adults)} คน | เด็ก <strong>${escapeHtml(item.children_count)}</strong> คน</div>
+                        <div class="small text-muted">ผู้ใหญ่ ${escapeHtml(item.total_adults)} คน | เด็ก <strong>${escapeHtml(item.children_count)}</strong> คน (สิทธิ์รับรางวัล ${quota} ครั้ง)</div>
+                        <div class="small text-info-emphasis mt-1">รายชื่อเด็ก: ${escapeHtml(item.children_summary || '-')}</div>
+                        ${claimedChildren.length > 0 ? `<div class="small text-success mt-1">รับรางวัลแล้ว: ${escapeHtml(claimedChildren.join(', '))}</div>` : ''}
                         <div class="small mt-1">
                             สถานะเข้างาน: ${isCheckedIn ? '<span class="badge bg-success-subtle text-success">เข้างานแล้ว</span>' : '<span class="badge bg-secondary-subtle text-secondary">ยังไม่เข้างาน</span>'}
-                            &nbsp;ของรางวัล: ${isClaimed ? `<span class="badge bg-warning-subtle text-dark">รับแล้ว (${escapeHtml(item.gift_time || '-')})</span>` : '<span class="badge bg-light text-muted border">ยังไม่รับ</span>'}
+                            &nbsp;รับของรางวัลแล้ว: <span class="badge ${isFullyClaimed ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-dark'}">${claimed} / ${quota}</span>
                         </div>
+                        ${childSelectorHtml}
                     </div>
                     <div>
-                        ${isClaimed
-                            ? '<button type="button" class="btn btn-sm btn-secondary" disabled>รับของรางวัลแล้ว</button>'
-                            : `<button type="button" class="btn btn-sm btn-success fw-medium" id="confirmGiftClaimBtn" data-epass="${escapeHtml(item.epass_id)}"><i class="bi bi-gift me-1"></i> ยืนยันรับของรางวัล</button>`
+                        ${isFullyClaimed
+                            ? '<button type="button" class="btn btn-sm btn-secondary" disabled>รับครบตามสิทธิ์แล้ว</button>'
+                            : `<button type="button" class="btn btn-sm btn-success fw-medium" id="confirmGiftClaimBtn" data-epass="${escapeHtml(item.epass_id)}"><i class="bi bi-gift me-1"></i> ยืนยันรับของรางวัล (${claimed + 1}/${quota})</button>`
                         }
                     </div>
                 </div>
@@ -400,8 +491,17 @@
 
                 const targetItem = allRegistrations.find(r => r.epass_id === epassId);
                 if (targetItem) {
+                    targetItem._claimedCount = getGiftClaimedCount(targetItem) + 1;
                     targetItem.gift_status = 'รับแล้ว';
                     targetItem.gift_time = new Date().toLocaleTimeString('th-TH', { hour12: false });
+                    const childSel = document.getElementById('giftChildSelect');
+                    const selectedChild = childSel ? childSel.value : (parseChildrenList(targetItem)[0] || '');
+                    if (selectedChild) {
+                        if (!Array.isArray(targetItem._claimedChildren)) targetItem._claimedChildren = [];
+                        if (!targetItem._claimedChildren.includes(selectedChild)) {
+                            targetItem._claimedChildren.push(selectedChild);
+                        }
+                    }
                 }
                 applyGiftFilter();
                 verifyGiftTicket(epassId);
@@ -451,6 +551,7 @@
         document.getElementById('drawWinnerBtn').addEventListener('click', async () => {
             const btn = document.getElementById('drawWinnerBtn');
             const target = document.getElementById('drawTarget').value;
+            const regType = document.getElementById('drawRegType').value;
             btn.disabled = true;
 
             const nameEl = document.getElementById('winnerNameDisplay');
@@ -461,7 +562,12 @@
             try {
                 if (!HAS_REAL_BACKEND) {
                     clearInterval(interval);
-                    const pool = allRegistrations.filter(r => r.checkin_status === 'เข้างานแล้ว' && !drawnWinnerIds.includes(r.epass_id));
+                    const pool = allRegistrations.filter(r => {
+                        if (r.checkin_status !== 'เข้างานแล้ว' || drawnWinnerIds.includes(r.epass_id)) return false;
+                        if (regType === 'all') return true;
+                        const label = window.Wing5EPass.getRegistrationTypeLabel({ timestamp: r.timestamp });
+                        return regType === 'pre' ? label === 'ลงทะเบียนล่วงหน้า' : label === 'ลงทะเบียนหน้างาน';
+                    });
                     if (pool.length === 0) {
                         nameEl.textContent = 'ไม่มีรายชื่อที่เข้างานแล้วเหลือให้สุ่ม';
                         document.getElementById('winnerCodeDisplay').textContent = '-';
@@ -488,6 +594,7 @@
                     action: 'luckyDraw',
                     token: getAuthToken(),
                     target: target,
+                    reg_type: regType,
                     exclude_ids: drawnWinnerIds
                 });
 
