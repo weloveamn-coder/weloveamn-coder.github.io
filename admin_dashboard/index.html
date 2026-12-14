@@ -157,32 +157,39 @@
 
             <!-- สรุปผลการลงทะเบียน -->
             <div class="row g-3 mb-4">
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card p-3 bg-white">
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="card stat-card p-3 bg-white h-100">
                         <div class="text-muted small">ลงทะเบียนทั้งหมด</div>
                         <div class="fs-3 fw-bold text-primary" id="statTotalFamilies">0</div>
                         <div class="small text-muted">ครอบครัว / E-Pass</div>
                     </div>
                 </div>
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card p-3 bg-white">
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="card stat-card p-3 bg-white h-100">
                         <div class="text-muted small">สแกนเข้างานแล้ว</div>
                         <div class="fs-3 fw-bold text-success" id="statCheckedInFamilies">0</div>
                         <div class="small text-muted" id="statGiftClaimedText">รับของรางวัลแล้ว 0 ครอบครัว</div>
                     </div>
                 </div>
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card p-3 bg-white">
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="card stat-card p-3 bg-white h-100">
                         <div class="text-muted small">ผู้ใหญ่ทั้งหมด</div>
                         <div class="fs-3 fw-bold text-dark" id="statTotalAdults">0</div>
                         <div class="small text-muted" id="statAdultGenderText">ชาย 0 | หญิง 0 คน</div>
                     </div>
                 </div>
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card p-3 bg-white">
+                <div class="col-6 col-md-6 col-lg">
+                    <div class="card stat-card p-3 bg-white h-100">
                         <div class="text-muted small">เด็กทั้งหมด</div>
                         <div class="fs-3 fw-bold text-info" id="statTotalChildren">0</div>
                         <div class="small text-muted" id="statChildGenderText">ชาย 0 | หญิง 0 (เข้างานแล้ว 0)</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-lg">
+                    <div class="card stat-card p-3 bg-white h-100 border-start border-4 border-success">
+                        <div class="text-muted small">คนรวมที่เข้างานทั้งหมด</div>
+                        <div class="fs-3 fw-bold text-success" id="statTotalPeopleCheckedIn">0</div>
+                        <div class="small text-muted" id="statPeopleCheckedInDetail">ผู้ใหญ่ 0 | เด็ก 0 คน</div>
                     </div>
                 </div>
             </div>
@@ -246,7 +253,7 @@
         let vehiclesChartInstance = null;
         let stationsChartInstance = null;
 
-        function renderStats(stats) {
+        function renderStats(stats, registrations = []) {
             document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
             document.getElementById('statCheckedInFamilies').textContent = stats.checked_in_families || 0;
             document.getElementById('statGiftClaimedText').textContent = `รับของรางวัลแล้ว ${stats.gift_claimed_families || 0} ครอบครัว`;
@@ -255,6 +262,18 @@
             document.getElementById('statTotalChildren').textContent = stats.total_children || 0;
             document.getElementById('statChildGenderText').textContent =
                 `ชาย ${stats.child_male || 0} | หญิง ${stats.child_female || 0} (เข้างานแล้ว ${stats.checked_in_children || 0})`;
+
+            let checkedInAdults = 0;
+            let checkedInChildren = 0;
+            registrations.forEach(r => {
+                if (r.checkin_status === 'เข้างานแล้ว') {
+                    checkedInAdults += Number(r.total_adults || 0);
+                    checkedInChildren += Number(r.children_count || 0);
+                }
+            });
+            document.getElementById('statTotalPeopleCheckedIn').textContent = checkedInAdults + checkedInChildren;
+            document.getElementById('statPeopleCheckedInDetail').textContent =
+                `ผู้ใหญ่ ${checkedInAdults} | เด็ก ${checkedInChildren} คน`;
         }
 
         function getLuckyDrawSummary(stats, registrations) {
@@ -446,7 +465,7 @@
             try {
                 const res = await fetchDashboardData();
                 const stats = res.stats || {};
-                renderStats(stats);
+                renderStats(stats, res.registrations || []);
                 renderCharts(stats, res.registrations || []);
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
