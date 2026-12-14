@@ -260,6 +260,7 @@
         let allRegistrations = [];
         let drawnWinnerIds = [];
         let drawnWinnerEpassIds = [];
+        let drawnWinnerChildren = {};
         let claimedByEpass = {};
         let giftScanner = null;
         const LUCKY_DRAW_STORAGE_KEY = 'w5_lucky_draw_state';
@@ -269,6 +270,7 @@
                 localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
                     drawnWinnerIds,
                     drawnWinnerEpassIds,
+                    drawnWinnerChildren,
                     claimedByEpass
                 }));
             } catch (e) {}
@@ -281,6 +283,9 @@
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed.drawnWinnerIds)) drawnWinnerIds = parsed.drawnWinnerIds;
                 if (Array.isArray(parsed.drawnWinnerEpassIds)) drawnWinnerEpassIds = parsed.drawnWinnerEpassIds;
+                if (parsed.drawnWinnerChildren && typeof parsed.drawnWinnerChildren === 'object') {
+                    drawnWinnerChildren = parsed.drawnWinnerChildren;
+                }
                 if (parsed.claimedByEpass && typeof parsed.claimedByEpass === 'object') {
                     claimedByEpass = parsed.claimedByEpass;
                 }
@@ -294,6 +299,10 @@
         }
 
         function getGiftQuota(item) {
+            const wonKids = drawnWinnerChildren[item.epass_id];
+            if (Array.isArray(wonKids) && wonKids.length > 0) {
+                return wonKids.length;
+            }
             const children = Number(item.children_count || 0);
             return children > 0 ? children : 1;
         }
@@ -373,13 +382,18 @@
             tbody.innerHTML = list.map(item => {
                 const quota = getGiftQuota(item);
                 const claimed = getGiftClaimedCount(item);
+                const wonKids = Array.isArray(drawnWinnerChildren[item.epass_id]) ? drawnWinnerChildren[item.epass_id] : [];
+                const claimedKids = Array.isArray(item._claimedChildren) ? item._claimedChildren : [];
+                const waitingKids = wonKids.length > 0
+                    ? wonKids.filter(k => !claimedKids.includes(k))
+                    : parseChildrenList(item).filter(k => !claimedKids.includes(k));
                 return `
                     <tr>
                         <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
                         <td>
                             <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
                             <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.phone)}</div>
-                            <div class="text-info-emphasis" style="font-size: 0.76rem;">เด็ก: ${escapeHtml(item.children_summary || '-')}</div>
+                            <div class="text-info-emphasis" style="font-size: 0.76rem;">รอรับรางวัล: ${escapeHtml(waitingKids.join(', ') || item.children_summary || '-')}</div>
                         </td>
                         <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
                         <td><span class="badge bg-warning-subtle text-dark">${claimed} / ${quota}</span></td>
@@ -452,12 +466,14 @@
             const quota = getGiftQuota(item);
             const claimed = getGiftClaimedCount(item);
             const isFullyClaimed = claimed >= quota;
-            const childrenList = parseChildrenList(item);
+            const childrenList = Array.isArray(drawnWinnerChildren[item.epass_id]) && drawnWinnerChildren[item.epass_id].length > 0
+                ? drawnWinnerChildren[item.epass_id]
+                : parseChildrenList(item);
             const claimedChildren = Array.isArray(item._claimedChildren) ? item._claimedChildren : [];
             const remainingChildren = childrenList.filter(c => !claimedChildren.includes(c));
             playBeep(!isFullyClaimed);
 
-            const childSelectorHtml = (!isFullyClaimed && childrenList.length > 1)
+            const childSelectorHtml = (!isFullyClaimed && remainingChildren.length > 1)
                 ? `<div class="mt-2">
                         <label for="giftChildSelect" class="form-label small fw-semibold mb-1">เลือกเด็กที่มารับรางวัล:</label>
                         <select class="form-select form-select-sm" id="giftChildSelect">
@@ -654,6 +670,14 @@
                 drawnWinnerIds.push(w.draw_id);
                 if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) {
                     drawnWinnerEpassIds.push(w.epass_id);
+                }
+                if (w.epass_id && target === 'children' && w.winner_name) {
+                    if (!Array.isArray(drawnWinnerChildren[w.epass_id])) {
+                        drawnWinnerChildren[w.epass_id] = [];
+                    }
+                    if (!drawnWinnerChildren[w.epass_id].includes(w.winner_name)) {
+                        drawnWinnerChildren[w.epass_id].push(w.winner_name);
+                    }
                 }
                 saveLuckyDrawState();
                 applyGiftFilter();
