@@ -148,6 +148,17 @@
 
                 <!-- ฝั่งขวา: ตรวจสอบตั๋วรับของรางวัล & สถานะผู้รับรางวัล -->
                 <div class="col-lg-7">
+                    <!-- แถบสถานะการซิงค์ขึ้น Google Sheet -->
+                    <div class="alert alert-light border rounded-4 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 py-2 px-3">
+                        <div class="small">
+                            <i class="bi bi-cloud-arrow-up text-primary me-1"></i>
+                            <span id="giftSyncStatusText">ข้อมูลซิงค์กับ Google Sheet แล้ว</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="syncGiftQueueBtn">
+                            <i class="bi bi-arrow-repeat me-1"></i> ซิงค์ขึ้น Sheet (<span id="giftSyncCount">0</span>)
+                        </button>
+                    </div>
+
                     <!-- กล่องตรวจสอบตั๋วและสแกนรับของรางวัล -->
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-4">
                         <h6 class="fw-bold text-dark mb-3">
@@ -262,8 +273,87 @@
         let drawnWinnerEpassIds = [];
         let drawnWinnerChildren = {};
         let claimedByEpass = {};
+        let giftSyncQueue = [];
+        let isSyncingGiftQueue = false;
         let giftScanner = null;
         const LUCKY_DRAW_STORAGE_KEY = 'w5_lucky_draw_state';
+        const GIFT_SYNC_QUEUE_KEY = 'w5_gift_sync_queue';
+
+        function loadGiftSyncQueue() {
+            try {
+                const raw = localStorage.getItem(GIFT_SYNC_QUEUE_KEY);
+                giftSyncQueue = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(giftSyncQueue)) giftSyncQueue = [];
+            } catch (e) {
+                giftSyncQueue = [];
+            }
+            updateGiftSyncUI();
+        }
+
+        function saveGiftSyncQueue() {
+            try {
+                localStorage.setItem(GIFT_SYNC_QUEUE_KEY, JSON.stringify(giftSyncQueue));
+            } catch (e) {}
+            updateGiftSyncUI();
+        }
+
+        function updateGiftSyncUI() {
+            const countEl = document.getElementById('giftSyncCount');
+            const textEl = document.getElementById('giftSyncStatusText');
+            const btnEl = document.getElementById('syncGiftQueueBtn');
+            if (!countEl || !textEl || !btnEl) return;
+            countEl.textContent = giftSyncQueue.length;
+            if (giftSyncQueue.length > 0) {
+                textEl.innerHTML = `<span class="text-warning-emphasis fw-semibold">มีรายการรอซิงค์ขึ้น Google Sheet ${giftSyncQueue.length} รายการ</span>`;
+                btnEl.classList.remove('btn-outline-primary');
+                btnEl.classList.add('btn-warning', 'text-dark', 'fw-medium');
+            } else {
+                textEl.textContent = 'ข้อมูลซิงค์กับ Google Sheet แล้ว';
+                btnEl.classList.remove('btn-warning', 'text-dark', 'fw-medium');
+                btnEl.classList.add('btn-outline-primary');
+            }
+        }
+
+        async function flushGiftSyncQueue() {
+            if (isSyncingGiftQueue || giftSyncQueue.length === 0 || !HAS_REAL_BACKEND) return;
+            isSyncingGiftQueue = true;
+            const btnEl = document.getElementById('syncGiftQueueBtn');
+            if (btnEl) btnEl.disabled = true;
+
+            try {
+                const batchItems = giftSyncQueue.map(q => ({
+                    epass_id: q.epass_id,
+                    mode: 'gift',
+                    station: 'จุดรับของรางวัล',
+                    timestamp: q.timestamp,
+                    client_time: q.timestamp
+                }));
+
+                const res = await callGasApi({
+                    action: 'batch_checkin',
+                    token: getAuthToken(),
+                    items: batchItems
+                });
+
+                if (res && res.status === 'success') {
+                    for (const q of giftSyncQueue) {
+                        await callGasApi({
+                            action: 'claimLuckyDrawGift',
+                            token: getAuthToken(),
+                            epass_id: q.epass_id,
+                            child_name: q.child_name
+                        }).catch(() => {});
+                    }
+                    giftSyncQueue = [];
+                    saveGiftSyncQueue();
+                }
+            } catch (e) {
+                // คงคิวไว้ซิงค์รอบถัดไปอัตโนมัติ
+            } finally {
+                isSyncingGiftQueue = false;
+                if (btnEl) btnEl.disabled = false;
+            }
+        }
 
         function saveLuckyDrawState() {
             try {
@@ -564,33 +654,15 @@
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
 
             try {
-                if (HAS_REAL_BACKEND) {
-                    const res = await callGasApi({
-                        action: 'batch_checkin',
-                        token: getAuthToken(),
-                        items: [{
-                            epass_id: epassId,
-                            mode: 'gift',
-                            station: 'จุดรับของรางวัล',
-                            timestamp: new Date().toISOString(),
-                            client_time: new Date().toISOString()
-                        }]
-                    });
-                    if (res.status !== 'success') {
-                        alert(res.message || 'บันทึกไม่สำเร็จ');
-                        btn.disabled = false;
-                        btn.innerHTML = '<i class="bi bi-gift me-1"></i> ยืนยันรับของรางวัล';
-                        return;
-                    }
-                }
-
                 const targetItem = allRegistrations.find(r => r.epass_id === epassId);
+                const childSel = document.getElementById('giftChildSelect');
+                const selectedChild = childSel ? childSel.value : (targetItem ? (parseChildrenList(targetItem)[0] || '') : '');
+                const nowIso = new Date().toISOString();
+
                 if (targetItem) {
                     targetItem._claimedCount = getGiftClaimedCount(targetItem) + 1;
                     targetItem.gift_status = 'รับแล้ว';
                     targetItem.gift_time = new Date().toLocaleTimeString('th-TH', { hour12: false });
-                    const childSel = document.getElementById('giftChildSelect');
-                    const selectedChild = childSel ? childSel.value : (parseChildrenList(targetItem)[0] || '');
                     if (selectedChild) {
                         if (!Array.isArray(targetItem._claimedChildren)) targetItem._claimedChildren = [];
                         if (!targetItem._claimedChildren.includes(selectedChild)) {
@@ -603,15 +675,16 @@
                         gift_time: targetItem.gift_time
                     };
                     saveLuckyDrawState();
-                    if (HAS_REAL_BACKEND) {
-                        callGasApi({
-                            action: 'claimLuckyDrawGift',
-                            token: getAuthToken(),
-                            epass_id: epassId,
-                            child_name: selectedChild || targetItem.parent_name
-                        }).catch(() => {});
-                    }
                 }
+
+                giftSyncQueue.push({
+                    epass_id: epassId,
+                    child_name: selectedChild || (targetItem ? targetItem.parent_name : ''),
+                    timestamp: nowIso
+                });
+                saveGiftSyncQueue();
+                await flushGiftSyncQueue();
+
                 applyGiftFilter();
                 verifyGiftTicket(epassId);
             } catch (err) {
@@ -769,6 +842,9 @@
             }
         });
 
+        document.getElementById('syncGiftQueueBtn').addEventListener('click', flushGiftSyncQueue);
+        loadGiftSyncQueue();
+        setInterval(flushGiftSyncQueue, 10000);
         initAdminAuth(loadData);
     </script>
 </body>
