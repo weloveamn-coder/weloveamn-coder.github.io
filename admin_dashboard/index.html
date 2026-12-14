@@ -188,23 +188,33 @@
 
             <!-- กราฟแสดงข้อมูล -->
             <div class="row g-4">
-                <div class="col-lg-6">
+                <div class="col-lg-4">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
-                            <i class="bi bi-pie-chart-fill text-primary me-2"></i>สัดส่วนผู้ลงทะเบียน (ผู้ใหญ่ / เด็ก)
+                            <i class="bi bi-bar-chart-fill text-primary me-2"></i>สัดส่วนผู้ลงทะเบียน (ผู้ใหญ่ / เด็ก)
                         </h6>
                         <div style="height: 280px;">
                             <canvas id="participantsChart"></canvas>
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-6">
+                <div class="col-lg-4">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
-                            <i class="bi bi-bar-chart-fill text-success me-2"></i>สถานะการเข้างานและรับของรางวัล (ครอบครัว)
+                            <i class="bi bi-gift-fill text-success me-2"></i>สถานะการรับของรางวัล (ครอบครัว)
                         </h6>
                         <div style="height: 280px;">
                             <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-car-front-fill text-info me-2"></i>ยานพาหนะแยกตามประเภทรถ
+                        </h6>
+                        <div style="height: 280px;">
+                            <canvas id="vehiclesChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -222,6 +232,7 @@
         const { initAdminAuth, fetchDashboardData } = window.Wing5Admin;
         let participantsChartInstance = null;
         let statusChartInstance = null;
+        let vehiclesChartInstance = null;
 
         function renderStats(stats) {
             document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
@@ -280,7 +291,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 } }
+                        y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
                     },
                     plugins: {
                         legend: { display: false },
@@ -288,7 +299,51 @@
                             color: '#0f172a',
                             anchor: 'end',
                             align: 'top',
-                            font: { weight: 'bold', size: 12 },
+                            offset: 2,
+                            font: { weight: 'bold', size: 13 },
+                            formatter: (val) => val
+                        }
+                    }
+                }
+            });
+
+            // กราฟยานพาหนะแยกตามประเภทรถ
+            const vehicleCounts = {};
+            registrations.forEach(r => {
+                const vType = String(r.vehicle_type || '').trim();
+                if (!vType || vType === '-') return;
+                vehicleCounts[vType] = (vehicleCounts[vType] || 0) + 1;
+            });
+            const vLabels = Object.keys(vehicleCounts);
+            const vData = vLabels.map(k => vehicleCounts[k]);
+
+            const vCtx = document.getElementById('vehiclesChart').getContext('2d');
+            if (vehiclesChartInstance) vehiclesChartInstance.destroy();
+            vehiclesChartInstance = new Chart(vCtx, {
+                type: 'bar',
+                data: {
+                    labels: vLabels.length > 0 ? vLabels : ['ไม่มีข้อมูล'],
+                    datasets: [{
+                        label: 'จำนวน (คัน)',
+                        data: vData.length > 0 ? vData : [0],
+                        backgroundColor: ['#0ea5e9', '#6366f1', '#14b8a6', '#f97316', '#ec4899'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            color: '#0f172a',
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 2,
+                            font: { weight: 'bold', size: 13 },
                             formatter: (val) => val
                         }
                     }
@@ -316,7 +371,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 } }
+                        y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
                     },
                     plugins: {
                         legend: { display: false },
@@ -324,7 +379,51 @@
                             color: '#0f172a',
                             anchor: 'end',
                             align: 'top',
-                            font: { weight: 'bold', size: 12 },
+                            offset: 2,
+                            font: { weight: 'bold', size: 13 },
+                            formatter: (val) => val
+                        }
+                    }
+                }
+            });
+
+            // กราฟยานพาหนะแยกตามประเภทรถ
+            const vehicleCounts = {};
+            registrations.forEach(r => {
+                const vType = String(r.vehicle_type || '').trim();
+                if (!vType || vType === '-') return;
+                vehicleCounts[vType] = (vehicleCounts[vType] || 0) + 1;
+            });
+            const vLabels = Object.keys(vehicleCounts);
+            const vData = vLabels.map(k => vehicleCounts[k]);
+
+            const vCtx = document.getElementById('vehiclesChart').getContext('2d');
+            if (vehiclesChartInstance) vehiclesChartInstance.destroy();
+            vehiclesChartInstance = new Chart(vCtx, {
+                type: 'bar',
+                data: {
+                    labels: vLabels.length > 0 ? vLabels : ['ไม่มีข้อมูล'],
+                    datasets: [{
+                        label: 'จำนวน (คัน)',
+                        data: vData.length > 0 ? vData : [0],
+                        backgroundColor: ['#0ea5e9', '#6366f1', '#14b8a6', '#f97316', '#ec4899'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            color: '#0f172a',
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 2,
+                            font: { weight: 'bold', size: 13 },
                             formatter: (val) => val
                         }
                     }
