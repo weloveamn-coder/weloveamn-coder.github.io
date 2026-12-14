@@ -260,7 +260,32 @@
         let allRegistrations = [];
         let drawnWinnerIds = [];
         let drawnWinnerEpassIds = [];
+        let claimedByEpass = {};
         let giftScanner = null;
+        const LUCKY_DRAW_STORAGE_KEY = 'w5_lucky_draw_state';
+
+        function saveLuckyDrawState() {
+            try {
+                localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
+                    drawnWinnerIds,
+                    drawnWinnerEpassIds,
+                    claimedByEpass
+                }));
+            } catch (e) {}
+        }
+
+        function restoreLuckyDrawState() {
+            try {
+                const raw = localStorage.getItem(LUCKY_DRAW_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.drawnWinnerIds)) drawnWinnerIds = parsed.drawnWinnerIds;
+                if (Array.isArray(parsed.drawnWinnerEpassIds)) drawnWinnerEpassIds = parsed.drawnWinnerEpassIds;
+                if (parsed.claimedByEpass && typeof parsed.claimedByEpass === 'object') {
+                    claimedByEpass = parsed.claimedByEpass;
+                }
+            } catch (e) {}
+        }
 
         function parseChildrenList(item) {
             const raw = String(item.children_summary || '').trim();
@@ -293,9 +318,22 @@
         async function loadData() {
             const tbody = document.getElementById('claimedTableBody');
             tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
+            restoreLuckyDrawState();
             try {
                 const res = await fetchDashboardData();
-                allRegistrations = res.registrations || [];
+                allRegistrations = (res.registrations || []).map(r => {
+                    const localClaim = claimedByEpass[r.epass_id];
+                    if (localClaim) {
+                        return {
+                            ...r,
+                            _claimedCount: Math.max(Number(localClaim.count || 0), r.gift_status === 'รับแล้ว' ? 1 : 0),
+                            _claimedChildren: Array.isArray(localClaim.children) ? localClaim.children : [],
+                            gift_status: localClaim.count > 0 ? 'รับแล้ว' : r.gift_status,
+                            gift_time: localClaim.gift_time || r.gift_time
+                        };
+                    }
+                    return r;
+                });
                 applyGiftFilter();
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
@@ -502,6 +540,12 @@
                             targetItem._claimedChildren.push(selectedChild);
                         }
                     }
+                    claimedByEpass[epassId] = {
+                        count: targetItem._claimedCount,
+                        children: targetItem._claimedChildren || [],
+                        gift_time: targetItem.gift_time
+                    };
+                    saveLuckyDrawState();
                 }
                 applyGiftFilter();
                 verifyGiftTicket(epassId);
@@ -611,6 +655,7 @@
                 if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) {
                     drawnWinnerEpassIds.push(w.epass_id);
                 }
+                saveLuckyDrawState();
                 applyGiftFilter();
                 playBeep(true);
 
