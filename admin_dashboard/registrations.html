@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รายชื่อผู้ลงทะเบียน - งานวันเด็ก กองบิน 5 ประจำปี 2570</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="../config.js" onerror="console.warn('ไม่พบ config.js — กำลังทำงานในโหมดสาธิต')"></script>
+    <script src="../crypto-helper.js"></script>
+    <script src="../epass-card.js?v=20261213"></script>
+    <script src="./admin-common.js"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+        .admin-navbar {
+            background: linear-gradient(135deg, #0a2540 0%, #1d4ed8 100%);
+            color: #fff;
+        }
+        .table-responsive {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .login-card {
+            max-width: 420px;
+            margin: 8vh auto;
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- หน้าจอเข้าสู่ระบบแอดมิน -->
+    <div id="loginSection" class="container px-3">
+        <div class="card login-card p-4">
+            <div class="text-center mb-3">
+                <i class="bi bi-shield-lock-fill text-primary" style="font-size: 3rem;"></i>
+                <h4 class="fw-bold mt-2">เข้าสู่ระบบเจ้าหน้าที่</h4>
+                <p class="text-muted small mb-0">รายชื่อผู้ลงทะเบียน งานวันเด็ก กองบิน 5</p>
+            </div>
+            <form id="adminLoginForm">
+                <div class="mb-3">
+                    <label for="adminPassword" class="form-label fw-medium">รหัสผ่านเจ้าหน้าที่</label>
+                    <input type="password" class="form-control form-control-lg" id="adminPassword" placeholder="กรอกรหัสผ่าน" required>
+                </div>
+                <div id="loginError" class="alert alert-danger py-2 small d-none"></div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="loginBtn">
+                    <i class="bi bi-unlock-fill me-1"></i> เข้าสู่ระบบ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ส่วนหลัก -->
+    <div id="adminApp" class="d-none">
+        <nav class="admin-navbar py-3 px-3 px-md-4 shadow-sm mb-4">
+            <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-people-fill fs-4"></i>
+                    <div>
+                        <h5 class="mb-0 fw-bold">รายชื่อผู้ลงทะเบียน</h5>
+                        <small class="opacity-75">ค้นหาและแสดงบัตร E-Pass ผู้ลงทะเบียนงานวันเด็ก กองบิน 5</small>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="./index.html" class="btn btn-sm btn-light text-primary fw-medium">
+                        <i class="bi bi-house-door me-1"></i> หน้าหลัก Admin
+                    </a>
+                    <a href="./lucky_draw.html" class="btn btn-sm btn-outline-light">
+                        <i class="bi bi-gift me-1"></i> สุ่มรางวัล & รับของรางวัล
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="refreshDataBtn">
+                        <i class="bi bi-arrow-clockwise me-1"></i> รีเฟรชข้อมูล
+                    </button>
+                    <button type="button" class="btn btn-sm btn-warning text-dark fw-medium" id="logoutBtn">
+                        <i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-3 px-md-4 pb-5">
+            <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4">
+                <div class="row g-2 align-items-center mb-3">
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="searchInput" placeholder="ค้นหาชื่อ, เบอร์โทร, รหัส E-Pass, ทะเบียนรถ...">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="badge bg-primary-subtle text-primary fs-6 fw-normal px-3 py-2" id="tableCountBadge">ทั้งหมด 0 รายการ</span>
+                    </div>
+                    <div class="col-md-3 text-md-end">
+                        <button type="button" class="btn btn-outline-success btn-sm" id="exportCsvBtn">
+                            <i class="bi bi-file-earmark-spreadsheet me-1"></i> ส่งออก CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive border rounded-3">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>รหัส E-Pass</th>
+                                <th>ผู้ลงทะเบียน</th>
+                                <th>เบอร์โทร</th>
+                                <th>ผู้ใหญ่ / เด็ก</th>
+                                <th>ยานพาหนะ</th>
+                                <th>สถานะเข้างาน</th>
+                                <th>สถานะของรางวัล</th>
+                                <th class="text-center">QR Code</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registrationTableBody">
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal แสดง QR Code ย้อนหลัง -->
+    <div class="modal fade" id="adminQrModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 rounded-4 shadow text-center p-3">
+                <div class="modal-header border-0 pb-0">
+                    <h6 class="modal-title fw-bold text-primary">บัตร E-Pass สำหรับสแกน</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <h5 class="fw-bold mb-2" id="modalQrCodeText">-</h5>
+                    <div id="adminQrContainer" class="d-inline-block p-2 border rounded-3 bg-white mb-2"></div>
+                    <div class="small mb-1" id="modalQrRegType">-</div>
+                    <div class="small fw-semibold" id="modalQrParent">-</div>
+                    <div class="small text-muted mb-3" id="modalQrDetail">-</div>
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-sm btn-success fw-medium" id="modalDownloadPngBtn">
+                            <i class="bi bi-download me-1"></i> บันทึกภาพ E-Pass (PNG)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        const { escapeHtml, initAdminAuth, fetchDashboardData } = window.Wing5Admin;
+        const adminQrModal = new bootstrap.Modal(document.getElementById('adminQrModal'));
+        let allRegistrations = [];
+        let activeModalTicket = null;
+
+        async function loadData() {
+            const tbody = document.getElementById('registrationTableBody');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
+            try {
+                const res = await fetchDashboardData();
+                allRegistrations = res.registrations || [];
+                renderTable(allRegistrations);
+            } catch (err) {
+                if (err.message === 'SESSION_EXPIRED') return;
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('registrationTableBody');
+            document.getElementById('tableCountBadge').textContent = `แสดง ${list.length} จาก ${allRegistrations.length} รายการ`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูลที่ค้นหา</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(item => {
+                const isCheckedIn = item.checkin_status === 'เข้างานแล้ว';
+                const isGiftClaimed = item.gift_status === 'รับแล้ว';
+                const checkinBadge = isCheckedIn
+                    ? `<span class="badge bg-success-subtle text-success">เข้างานแล้ว</span>`
+                    : `<span class="badge bg-secondary-subtle text-secondary">ยังไม่เข้างาน</span>`;
+                const giftBadge = isGiftClaimed
+                    ? `<span class="badge bg-warning-subtle text-dark">รับแล้ว</span>`
+                    : `<span class="badge bg-light text-muted border">ยังไม่รับ</span>`;
+
+                const vehicleText = [item.vehicle_type, item.vehicle_plate].filter(v => v && v !== '-').join(' • ') || '-';
+
+                return `
+                    <tr>
+                        <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
+                        <td>
+                            <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.nationality)} • ต.${escapeHtml(item.subdistrict)} จ.${escapeHtml(item.province)}</div>
+                        </td>
+                        <td>${escapeHtml(item.phone)}</td>
+                        <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
+                        <td>${escapeHtml(vehicleText)}</td>
+                        <td>${checkinBadge}</td>
+                        <td>${giftBadge}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-show-qr" data-epass-id="${escapeHtml(item.epass_id)}">
+                                <i class="bi bi-qr-code"></i> แสดงตั๋ว
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('registrationTableBody').addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-show-qr');
+            if (!btn) return;
+            openQrModal(btn.dataset.epassId);
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            if (!q) {
+                renderTable(allRegistrations);
+                return;
+            }
+            const filtered = allRegistrations.filter(r =>
+                String(r.epass_id || '').toLowerCase().includes(q) ||
+                String(r.parent_name || '').toLowerCase().includes(q) ||
+                String(r.phone || '').toLowerCase().includes(q) ||
+                String(r.vehicle_plate || '').toLowerCase().includes(q)
+            );
+            renderTable(filtered);
+        });
+
+        document.getElementById('refreshDataBtn').addEventListener('click', loadData);
+
+        function openQrModal(epassId) {
+            const item = allRegistrations.find(r => r.epass_id === epassId);
+            if (!item) return;
+
+            const totalMale = (item.parent_gender === 'ชาย' ? 1 : 0) + Number(item.follower_male || 0);
+            const totalFemale = (item.parent_gender === 'หญิง' ? 1 : 0) + Number(item.follower_female || 0);
+            activeModalTicket = {
+                epass_id: item.epass_id,
+                timestamp: item.timestamp,
+                _addressText: window.Wing5EPass.formatAddress(item),
+                summary: {
+                    parent_name: item.parent_name,
+                    nationality: item.nationality,
+                    phone: item.phone,
+                    vehicle_type: item.vehicle_type,
+                    vehicle_brand: item.vehicle_brand,
+                    vehicle_color: item.vehicle_color,
+                    vehicle_plate: item.vehicle_plate,
+                    total_adults: item.total_adults,
+                    total_male: totalMale,
+                    total_female: totalFemale,
+                    children_count: item.children_count,
+                    followers_text: item.followers_summary || '-',
+                    children_text: item.children_summary || '-'
+                }
+            };
+
+            document.getElementById('modalQrCodeText').textContent = item.epass_id;
+            const regTypeLabel = window.Wing5EPass.getRegistrationTypeLabel(activeModalTicket);
+            const isPreReg = regTypeLabel === 'ลงทะเบียนล่วงหน้า';
+            document.getElementById('modalQrRegType').innerHTML =
+                `<span class="badge ${isPreReg ? 'bg-primary-subtle text-primary' : 'bg-warning-subtle text-dark'}">${regTypeLabel}</span>`;
+            document.getElementById('modalQrParent').textContent = item.parent_name;
+            document.getElementById('modalQrDetail').textContent = `ผู้ใหญ่ ${item.total_adults} คน | เด็ก ${item.children_count} คน`;
+
+            window.Wing5EPass.renderQrCode(document.getElementById('adminQrContainer'), item.epass_id, 190);
+            adminQrModal.show();
+        }
+
+        document.getElementById('modalDownloadPngBtn').addEventListener('click', () => {
+            if (!activeModalTicket) return;
+            window.Wing5EPass.downloadTicketPng(activeModalTicket, document.getElementById('adminQrContainer'));
+        });
+
+        function sanitizeCsvValue(value) {
+            const str = String(value ?? '');
+            const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+            return `"${safe.replace(/"/g, '""')}"`;
+        }
+
+        function formatPhoneCsvCell(phone) {
+            const raw = String(phone ?? '').trim();
+            if (!raw || raw === '-') return sanitizeCsvValue(raw || '-');
+            if (/^\d+$/.test(raw) && raw.startsWith('0')) {
+                return `="${raw}"`;
+            }
+            return sanitizeCsvValue(raw);
+        }
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            if (allRegistrations.length === 0) return;
+            const headers = [
+                'เวลาที่ลงทะเบียน', 'รหัส E-Pass', 'ชื่อผู้ลงทะเบียน', 'เบอร์โทร', 'สัญชาติ',
+                'ผู้ใหญ่(คน)', 'เด็ก(คน)', 'ยานพาหนะ', 'ทะเบียนรถ', 'สถานะเข้างาน', 'สถานะของรางวัล'
+            ];
+
+            const rows = allRegistrations.map(r => [
+                sanitizeCsvValue(r.timestamp),
+                sanitizeCsvValue(r.epass_id),
+                sanitizeCsvValue(r.parent_name),
+                formatPhoneCsvCell(r.phone),
+                sanitizeCsvValue(r.nationality),
+                sanitizeCsvValue(r.total_adults),
+                sanitizeCsvValue(r.children_count),
+                sanitizeCsvValue(r.vehicle_type),
+                sanitizeCsvValue(r.vehicle_plate),
+                sanitizeCsvValue(r.checkin_status),
+                sanitizeCsvValue(r.gift_status)
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.map(sanitizeCsvValue), ...rows].map(e => e.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `wing5_childrensday_2570_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+        });
+
+        initAdminAuth(loadData);
+    </script>
+</body>
+</html>
