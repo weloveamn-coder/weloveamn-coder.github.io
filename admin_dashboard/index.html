@@ -234,7 +234,30 @@
                 `ชาย ${stats.child_male || 0} | หญิง ${stats.child_female || 0} (เข้างานแล้ว ${stats.checked_in_children || 0})`;
         }
 
-        function renderCharts(stats) {
+        function getLuckyDrawSummary(stats, registrations) {
+            let wonUnclaimed = 0;
+            try {
+                const raw = localStorage.getItem('w5_lucky_draw_state');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const wonIds = Array.isArray(parsed.drawnWinnerEpassIds) ? parsed.drawnWinnerEpassIds : [];
+                    const claimedMap = parsed.claimedByEpass || {};
+                    wonIds.forEach(id => {
+                        const reg = registrations.find(r => r.epass_id === id);
+                        const isClaimedOnServer = reg && reg.gift_status === 'รับแล้ว';
+                        const isClaimedLocal = claimedMap[id] && Number(claimedMap[id].count || 0) > 0;
+                        if (!isClaimedOnServer && !isClaimedLocal) wonUnclaimed++;
+                    });
+                }
+            } catch (e) {}
+
+            const totalFam = Number(stats.total_families || 0);
+            const giftClaimed = Number(stats.gift_claimed_families || 0);
+            const notWon = Math.max(0, totalFam - giftClaimed - wonUnclaimed);
+            return { giftClaimed, wonUnclaimed, notWon };
+        }
+
+        function renderCharts(stats, registrations = []) {
             const pCtx = document.getElementById('participantsChart').getContext('2d');
             if (participantsChartInstance) participantsChartInstance.destroy();
             participantsChartInstance = new Chart(pCtx, {
@@ -266,29 +289,19 @@
                 }
             });
 
-            const totalFam = Number(stats.total_families || 0);
-            const checkedIn = Number(stats.checked_in_families || 0);
-            const notCheckedIn = Math.max(0, totalFam - checkedIn);
-            const giftClaimed = Number(stats.gift_claimed_families || 0);
-            const giftPending = Math.max(0, totalFam - giftClaimed);
+            const { giftClaimed, wonUnclaimed, notWon } = getLuckyDrawSummary(stats, registrations);
 
             const sCtx = document.getElementById('statusChart').getContext('2d');
             if (statusChartInstance) statusChartInstance.destroy();
             statusChartInstance = new Chart(sCtx, {
                 type: 'bar',
                 data: {
-                    labels: ['การเข้างาน', 'การรับของรางวัล'],
+                    labels: ['ได้รางวัล (รับแล้ว)', 'ได้รางวัล (ยังไม่รับ)', 'ไม่ได้รางวัล'],
                     datasets: [
                         {
-                            label: 'ดำเนินการแล้ว',
-                            data: [checkedIn, giftClaimed],
-                            backgroundColor: ['#10b981', '#f59e0b'],
-                            borderRadius: 6
-                        },
-                        {
-                            label: 'รอดำเนินการ',
-                            data: [notCheckedIn, giftPending],
-                            backgroundColor: ['#cbd5e1', '#e2e8f0'],
+                            label: 'จำนวนครอบครัว',
+                            data: [giftClaimed, wonUnclaimed, notWon],
+                            backgroundColor: ['#10b981', '#f59e0b', '#cbd5e1'],
                             borderRadius: 6
                         }
                     ]
@@ -297,15 +310,16 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        x: { stacked: true },
-                        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                        y: { beginAtZero: true, ticks: { precision: 0 } }
                     },
                     plugins: {
-                        legend: { position: 'bottom' },
+                        legend: { display: false },
                         datalabels: {
                             color: '#0f172a',
+                            anchor: 'end',
+                            align: 'top',
                             font: { weight: 'bold', size: 12 },
-                            formatter: (val) => val > 0 ? val : ''
+                            formatter: (val) => val
                         }
                     }
                 }
@@ -317,7 +331,7 @@
                 const res = await fetchDashboardData();
                 const stats = res.stats || {};
                 renderStats(stats);
-                renderCharts(stats);
+                renderCharts(stats, res.registrations || []);
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
                 alert('โหลดข้อมูลไม่สำเร็จ: ' + err.message);
