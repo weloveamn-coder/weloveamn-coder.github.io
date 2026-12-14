@@ -203,7 +203,7 @@
             return DEMO_DATA;
         }
         const res = await callGasApiWithRetry({
-            action: 'admin_get_dashboard',
+            action: 'getDashboard',
             token: getAuthToken()
         });
         if (res.status !== 'success') {
