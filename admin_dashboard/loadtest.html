@@ -279,12 +279,33 @@
                                     parent_name: targetLabel,
                                     phone: phone,
                                     nationality: 'ไทย',
-                                    parent_gender: 'ชาย',
-                                    subdistrict: 'เกาะหลัก',
+                                    parent_gender: Math.random() < 0.5 ? 'ชาย' : 'หญิง',
+                                    subdistrict: ['เกาะหลัก', 'อ่าวน้อย', 'คลองวาฬ', 'ห้วยทราย', 'บ่อนอก'][idx % 5],
                                     district: 'เมืองประจวบคีรีขันธ์',
                                     province: 'ประจวบคีรีขันธ์',
-                                    followers: [],
-                                    children: [{ name: 'CHILD_' + (idx + 1), age: 7, gender: 'ชาย' }]
+                                    vehicle_type: ['รถยนต์เก๋ง', 'รถกระบะ / SUV', 'รถจักรยานยนต์', 'รถตู้'][idx % 4],
+                                    vehicle_brand: ['Toyota', 'Honda', 'Isuzu', 'Mazda', 'Mitsubishi'][idx % 5],
+                                    vehicle_color: ['ขาว', 'ดำ', 'เทา / บรอนซ์เงิน', 'แดง', 'น้ำเงิน'][idx % 5],
+                                    vehicle_plate: 'กข ' + String(1000 + (idx % 8999)) + ' ประจวบคีรีขันธ์',
+                                    followers: [
+                                        {
+                                            name: 'FOLLOWER_' + (idx + 1),
+                                            gender: Math.random() < 0.5 ? 'ชาย' : 'หญิง',
+                                            nationality: 'ไทย'
+                                        }
+                                    ],
+                                    children: [
+                                        {
+                                            name: 'CHILD1_' + (idx + 1),
+                                            age: Math.floor(3 + Math.random() * 10),
+                                            gender: Math.random() < 0.5 ? 'ชาย' : 'หญิง'
+                                        },
+                                        {
+                                            name: 'CHILD2_' + (idx + 1),
+                                            age: Math.floor(3 + Math.random() * 10),
+                                            gender: Math.random() < 0.5 ? 'ชาย' : 'หญิง'
+                                        }
+                                    ]
                                 }
                             });
                             ok = res && res.status === 'success';
