@@ -148,6 +148,28 @@
         let authToken = sessionStorage.getItem('w5_admin_token') || '';
         let stopRequested = false;
 
+        async function callGasApiWithBusyRetry(payload, maxRetries = 3) {
+            let lastErr = null;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await callGasApi(payload);
+                    const isBusy = res && typeof res.message === 'string' && res.message.includes('หนาแน่น');
+                    if (isBusy && attempt < maxRetries) {
+                        const waitMs = Math.floor(Math.random() * Math.min(1200 * Math.pow(2, attempt + 1), 15000));
+                        await new Promise(r => setTimeout(r, waitMs));
+                        continue;
+                    }
+                    return res;
+                } catch (err) {
+                    lastErr = err;
+                    if (attempt >= maxRetries) throw err;
+                    const waitMs = Math.floor(Math.random() * Math.min(1200 * Math.pow(2, attempt + 1), 15000));
+                    await new Promise(r => setTimeout(r, waitMs));
+                }
+            }
+            throw lastErr;
+        }
+
         function callGasApi(payload) {
             return window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, payload);
         }
@@ -278,7 +300,7 @@
                         if (mode === 'register') {
                             const phone = '08' + String(Math.floor(10000000 + Math.random() * 89999999));
                             targetLabel = 'LOADTEST_' + (idx + 1);
-                            const res = await callGasApi({
+                            const res = await callGasApiWithBusyRetry({
                                 action: 'register',
                                 data: {
                                     parent_name: targetLabel,
@@ -332,7 +354,7 @@
                             note = res.status;
                         } else {
                             targetLabel = sampleIds[idx % sampleIds.length];
-                            const res = await callGasApi({ action: 'scan', token: authToken, epass_id: targetLabel, mode: 'checkin', station: 'LOADTEST' });
+                            const res = await callGasApiWithBusyRetry({ action: 'scan', token: authToken, epass_id: targetLabel, mode: 'checkin', station: 'LOADTEST' });
                             ok = res && (res.status === 'success' || res.status === 'duplicate');
                             note = res.status + (res.message ? ': ' + res.message : '');
                         }
