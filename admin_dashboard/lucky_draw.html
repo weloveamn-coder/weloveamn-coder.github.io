@@ -234,6 +234,7 @@
 
         let allRegistrations = [];
         let drawnWinnerIds = [];
+        let drawnWinnerEpassIds = [];
         let giftScanner = null;
 
         function playBeep(success = true) {
@@ -265,7 +266,11 @@
             const q = document.getElementById('claimedSearchInput').value.trim().toLowerCase();
             const statusFilter = document.getElementById('giftStatusFilter').value;
 
-            const filtered = allRegistrations.filter(r => {
+            const prizePool = allRegistrations.filter(r =>
+                r.gift_status === 'รับแล้ว' || drawnWinnerEpassIds.includes(r.epass_id)
+            );
+
+            const filtered = prizePool.filter(r => {
                 const isClaimed = r.gift_status === 'รับแล้ว';
                 if (statusFilter === 'claimed' && !isClaimed) return false;
                 if (statusFilter === 'unclaimed' && isClaimed) return false;
@@ -276,18 +281,18 @@
                     String(r.phone || '').toLowerCase().includes(q)
                 );
             });
-            renderClaimedTable(filtered);
+            renderClaimedTable(filtered, prizePool);
         }
 
-        function renderClaimedTable(list) {
+        function renderClaimedTable(list, prizePool = []) {
             const tbody = document.getElementById('claimedTableBody');
-            const claimedTotal = allRegistrations.filter(r => r.gift_status === 'รับแล้ว').length;
-            const unclaimedTotal = allRegistrations.length - claimedTotal;
+            const claimedTotal = prizePool.filter(r => r.gift_status === 'รับแล้ว').length;
+            const unclaimedTotal = prizePool.length - claimedTotal;
             document.getElementById('claimedCountBadge').textContent = `รับแล้ว ${claimedTotal}`;
-            document.getElementById('unclaimedCountBadge').textContent = `ยังไม่รับ ${unclaimedTotal}`;
+            document.getElementById('unclaimedCountBadge').textContent = `ได้รางวัล/ยังไม่รับ ${unclaimedTotal}`;
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายชื่อผู้ได้รับรางวัล</td></tr>';
                 return;
             }
 
@@ -464,6 +469,8 @@
                     } else {
                         const pick = pool[Math.floor(Math.random() * pool.length)];
                         drawnWinnerIds.push(pick.epass_id);
+                        if (!drawnWinnerEpassIds.includes(pick.epass_id)) drawnWinnerEpassIds.push(pick.epass_id);
+                        applyGiftFilter();
                         playBeep(true);
                         nameEl.textContent = pick.parent_name;
                         document.getElementById('winnerCodeDisplay').textContent = 'รหัส E-Pass: ' + pick.epass_id;
@@ -496,6 +503,10 @@
                     playBeep(true);
                     const w = res.winner;
                     drawnWinnerIds.push(w.draw_id);
+                    if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) {
+                        drawnWinnerEpassIds.push(w.epass_id);
+                    }
+                    applyGiftFilter();
                     nameEl.textContent = w.winner_name;
                     document.getElementById('winnerCodeDisplay').textContent = 'รหัส E-Pass: ' + w.epass_id;
                     document.getElementById('winnerSubDisplay').textContent = w.sub_info;
