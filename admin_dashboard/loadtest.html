@@ -210,8 +210,13 @@
                         const res = await callGasApi({ action: 'batch_checkin', token: authToken, items: batch });
                         const bdt = Math.round(performance.now() - bt0);
                         const tr = document.createElement('tr');
-                        const synced = res && typeof res.synced_count === 'number' ? res.synced_count : 0;
-                        tr.innerHTML = `<td>BATCH</td><td>${batch.length} items</td><td><span class="badge bg-primary">SYNCED (${synced})</span></td><td>${bdt}</td><td>batch_checkin</td>`;
+                        if (res && res.status === 'success') {
+                            const synced = typeof res.synced_count === 'number' ? res.synced_count : 0;
+                            tr.innerHTML = `<td>BATCH</td><td>${batch.length} items</td><td><span class="badge bg-primary">SYNCED (${synced})</span></td><td>${bdt}</td><td>batch_checkin</td>`;
+                        } else {
+                            const errMsg = (res && res.message) ? res.message : 'ไม่ทราบสาเหตุ';
+                            tr.innerHTML = `<td>BATCH</td><td>${batch.length} items</td><td><span class="badge bg-danger">FAIL</span></td><td>${bdt}</td><td>${errMsg}</td>`;
+                        }
                         document.getElementById('logTableBody').prepend(tr);
                     } catch (e) {
                         pendingBatchItems.unshift(...batch);
