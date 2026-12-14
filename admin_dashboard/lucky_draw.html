@@ -295,16 +295,17 @@
         function parseChildrenList(item) {
             const raw = String(item.children_summary || '').trim();
             if (!raw || raw === '-') return [];
-            return raw.split(',').map(s => s.trim()).filter(Boolean);
+            // แยกเฉพาะจุลภาคที่อยู่นอกวงเล็บ เพื่อไม่ให้ "(ชาย, 7 ปี)" ถูกแยกเป็น 2 รายการ
+            return raw.split(/\s*,\s*(?![^()]*\))/).map(s => s.trim()).filter(Boolean);
         }
 
         function getGiftQuota(item) {
+            const maxChildren = Number(item.children_count || 0) > 0 ? Number(item.children_count) : 1;
             const wonKids = drawnWinnerChildren[item.epass_id];
             if (Array.isArray(wonKids) && wonKids.length > 0) {
-                return wonKids.length;
+                return Math.min(wonKids.length, maxChildren);
             }
-            const children = Number(item.children_count || 0);
-            return children > 0 ? children : 1;
+            return maxChildren;
         }
 
         function getGiftClaimedCount(item) {

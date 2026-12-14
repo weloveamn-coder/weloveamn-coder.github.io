@@ -184,7 +184,7 @@
         function formatChildrenWithGiftStatus(item, claimedMap) {
             const raw = String(item.children_summary || '').trim();
             if (!raw || raw === '-') return '<span class="text-muted">-</span>';
-            const kids = raw.split(',').map(s => s.trim()).filter(Boolean);
+            const kids = raw.split(/\s*,\s*(?![^()]*\))/).map(s => s.trim()).filter(Boolean);
             const claimedKids = (claimedMap[item.epass_id] && Array.isArray(claimedMap[item.epass_id].children))
                 ? claimedMap[item.epass_id].children
                 : [];
