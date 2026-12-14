@@ -170,6 +170,23 @@
         let activeModalTicket = null;
         let sortState = { key: 'timestamp', asc: false };
 
+        function formatThaiDateTime(rawTs) {
+            if (!rawTs || rawTs === '-') return '-';
+            const d = new Date(rawTs);
+            if (isNaN(d.getTime())) {
+                return String(rawTs).replace(/\s*GMT[+-]\d{4}.*$/i, '').trim();
+            }
+            return d.toLocaleString('th-TH', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+
         function getClaimedChildrenMap() {
             try {
                 const raw = localStorage.getItem('w5_lucky_draw_state');
@@ -268,7 +285,7 @@
 
                 return `
                     <tr>
-                        <td class="text-muted" style="font-size: 0.78rem; white-space: nowrap;">${escapeHtml(item.timestamp || '-')}</td>
+                        <td class="text-muted" style="font-size: 0.78rem; white-space: nowrap;">${escapeHtml(formatThaiDateTime(item.timestamp))}</td>
                         <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
                         <td>
                             <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
