@@ -331,6 +331,43 @@
             restoreLuckyDrawState();
             try {
                 const res = await fetchDashboardData();
+                let serverWinners = [];
+                if (HAS_REAL_BACKEND) {
+                    try {
+                        const wRes = await callGasApi({
+                            action: 'getLuckyDrawWinners',
+                            token: getAuthToken()
+                        });
+                        if (wRes && wRes.status === 'success' && Array.isArray(wRes.winners)) {
+                            serverWinners = wRes.winners;
+                        }
+                    } catch (e) {}
+                }
+
+                if (serverWinners.length > 0) {
+                    serverWinners.forEach(w => {
+                        if (w.draw_id && !drawnWinnerIds.includes(w.draw_id)) drawnWinnerIds.push(w.draw_id);
+                        if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) drawnWinnerEpassIds.push(w.epass_id);
+                        if (w.epass_id && w.winner_name) {
+                            if (!Array.isArray(drawnWinnerChildren[w.epass_id])) drawnWinnerChildren[w.epass_id] = [];
+                            if (!drawnWinnerChildren[w.epass_id].includes(w.winner_name)) {
+                                drawnWinnerChildren[w.epass_id].push(w.winner_name);
+                            }
+                        }
+                        if (w.claimed === 'รับแล้ว' && w.epass_id) {
+                            if (!claimedByEpass[w.epass_id]) {
+                                claimedByEpass[w.epass_id] = { count: 0, children: [], gift_time: w.claimed_time || '-' };
+                            }
+                            if (w.winner_name && !claimedByEpass[w.epass_id].children.includes(w.winner_name)) {
+                                claimedByEpass[w.epass_id].children.push(w.winner_name);
+                                claimedByEpass[w.epass_id].count = claimedByEpass[w.epass_id].children.length;
+                            }
+                            if (w.claimed_time) claimedByEpass[w.epass_id].gift_time = w.claimed_time;
+                        }
+                    });
+                    saveLuckyDrawState();
+                }
+
                 allRegistrations = (res.registrations || []).map(r => {
                     const localClaim = claimedByEpass[r.epass_id];
                     if (localClaim) {
@@ -566,6 +603,14 @@
                         gift_time: targetItem.gift_time
                     };
                     saveLuckyDrawState();
+                    if (HAS_REAL_BACKEND) {
+                        callGasApi({
+                            action: 'claimLuckyDrawGift',
+                            token: getAuthToken(),
+                            epass_id: epassId,
+                            child_name: selectedChild || targetItem.parent_name
+                        }).catch(() => {});
+                    }
                 }
                 applyGiftFilter();
                 verifyGiftTicket(epassId);
@@ -694,6 +739,16 @@
                     }
                 }
                 saveLuckyDrawState();
+                if (HAS_REAL_BACKEND) {
+                    callGasApi({
+                        action: 'saveLuckyDrawWinner',
+                        token: getAuthToken(),
+                        draw_id: w.draw_id,
+                        epass_id: w.epass_id,
+                        winner_name: w.winner_name,
+                        sub_info: w.sub_info
+                    }).catch(() => {});
+                }
                 applyGiftFilter();
                 playBeep(true);
 
