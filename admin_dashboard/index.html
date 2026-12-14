@@ -261,10 +261,11 @@
             const pCtx = document.getElementById('participantsChart').getContext('2d');
             if (participantsChartInstance) participantsChartInstance.destroy();
             participantsChartInstance = new Chart(pCtx, {
-                type: 'doughnut',
+                type: 'bar',
                 data: {
                     labels: ['ผู้ใหญ่ (ชาย)', 'ผู้ใหญ่ (หญิง)', 'เด็ก (ชาย)', 'เด็ก (หญิง)'],
                     datasets: [{
+                        label: 'จำนวน (คน)',
                         data: [
                             stats.total_adult_male || 0,
                             stats.total_adult_female || 0,
@@ -272,18 +273,23 @@
                             stats.child_female || 0
                         ],
                         backgroundColor: ['#1d4ed8', '#60a5fa', '#0ea5e9', '#f472b6'],
-                        borderWidth: 2
+                        borderRadius: 6
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 } }
+                    },
                     plugins: {
-                        legend: { position: 'bottom' },
+                        legend: { display: false },
                         datalabels: {
-                            color: '#ffffff',
-                            font: { weight: 'bold', size: 13 },
-                            formatter: (val) => val > 0 ? val : ''
+                            color: '#0f172a',
+                            anchor: 'end',
+                            align: 'top',
+                            font: { weight: 'bold', size: 12 },
+                            formatter: (val) => val
                         }
                     }
                 }
