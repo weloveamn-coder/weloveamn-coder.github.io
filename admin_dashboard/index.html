@@ -307,49 +307,6 @@
                 }
             });
 
-            // กราฟยานพาหนะแยกตามประเภทรถ
-            const vehicleCounts = {};
-            registrations.forEach(r => {
-                const vType = String(r.vehicle_type || '').trim();
-                if (!vType || vType === '-') return;
-                vehicleCounts[vType] = (vehicleCounts[vType] || 0) + 1;
-            });
-            const vLabels = Object.keys(vehicleCounts);
-            const vData = vLabels.map(k => vehicleCounts[k]);
-
-            const vCtx = document.getElementById('vehiclesChart').getContext('2d');
-            if (vehiclesChartInstance) vehiclesChartInstance.destroy();
-            vehiclesChartInstance = new Chart(vCtx, {
-                type: 'bar',
-                data: {
-                    labels: vLabels.length > 0 ? vLabels : ['ไม่มีข้อมูล'],
-                    datasets: [{
-                        label: 'จำนวน (คัน)',
-                        data: vData.length > 0 ? vData : [0],
-                        backgroundColor: ['#0ea5e9', '#6366f1', '#14b8a6', '#f97316', '#ec4899'],
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        datalabels: {
-                            color: '#0f172a',
-                            anchor: 'end',
-                            align: 'top',
-                            offset: 2,
-                            font: { weight: 'bold', size: 13 },
-                            formatter: (val) => val
-                        }
-                    }
-                }
-            });
-
             const { giftClaimed, wonUnclaimed, notWon } = getLuckyDrawSummary(stats, registrations);
 
             const sCtx = document.getElementById('statusChart').getContext('2d');
