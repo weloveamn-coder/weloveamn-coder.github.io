@@ -128,8 +128,11 @@
                 <div id="qrReader" class="mb-3"></div>
 
                 <div class="input-group input-group-sm mb-3" style="max-width: 360px; margin: 0 auto;">
-                    <input type="text" class="form-control text-uppercase" id="manualCodeInput" placeholder="หรือกรอกรหัส W5-70-XXXXXX" autocomplete="off">
+                    <input type="text" class="form-control text-uppercase" id="manualCodeInput" placeholder="หรือกรอกรหัส W5-70-XXXXXX / ยิงเครื่องสแกน USB" autocomplete="off">
                     <button class="btn btn-primary" id="manualScanBtn">ตรวจสอบ</button>
+                </div>
+                <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                    <i class="bi bi-upc-scan me-1"></i>สำหรับคอมพิวเตอร์: ต่อเครื่องสแกน QR แบบ USB แล้วยิงสแกนต่อเนื่องได้ทันที
                 </div>
 
                 <div id="scanResultCard" class="text-start mt-2" style="display: none;"></div>
@@ -467,6 +470,34 @@
             if (e.key === 'Enter') {
                 e.preventDefault();
                 triggerManualScan();
+            }
+        });
+
+        // รองรับเครื่องสแกน QR แบบ USB (ทำงานเหมือนคีย์บอร์ด) แม้เคอร์เซอร์ไม่ได้อยู่ในช่องกรอก
+        let usbScanBuffer = '';
+        let usbScanLastKeyAt = 0;
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+            if (document.getElementById('staffApp').classList.contains('d-none')) return;
+
+            const now = Date.now();
+            if (now - usbScanLastKeyAt > 120) {
+                usbScanBuffer = '';
+            }
+            usbScanLastKeyAt = now;
+
+            if (e.key === 'Enter') {
+                const code = usbScanBuffer.trim();
+                usbScanBuffer = '';
+                if (code.length >= 6 && !isProcessingScan) {
+                    e.preventDefault();
+                    const input = document.getElementById('manualCodeInput');
+                    input.value = code;
+                    triggerManualScan();
+                }
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                usbScanBuffer += e.key;
             }
         });
 
