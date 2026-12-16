@@ -245,8 +245,35 @@
         }
     }
 
+    function setSyncStatusBanner(state, extraText = '') {
+        const navbar = document.querySelector('.admin-navbar .container-fluid');
+        if (!navbar) return;
+        let badgeEl = document.getElementById('adminSyncStatusBadge');
+        if (!badgeEl) {
+            badgeEl = document.createElement('div');
+            badgeEl.id = 'adminSyncStatusBadge';
+            badgeEl.className = 'w-100 mt-1 small';
+            navbar.appendChild(badgeEl);
+        }
+        const timeStr = new Date().toLocaleString('th-TH', {
+            day: '2-digit', month: 'short', year: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        });
+        if (state === 'loading') {
+            badgeEl.innerHTML = '<span class="badge bg-light text-primary"><span class="spinner-border spinner-border-sm me-1" style="width:0.7rem;height:0.7rem;"></span>กำลังซิงค์ข้อมูล...</span>';
+        } else if (state === 'success') {
+            badgeEl.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle-fill me-1"></i>ซิงค์เรียบร้อย • อัปเดตล่าสุด ${escapeHtml(timeStr)}</span>`;
+        } else if (state === 'fallback') {
+            badgeEl.innerHTML = `<span class="badge bg-warning-subtle text-dark border border-warning-subtle"><i class="bi bi-exclamation-triangle-fill me-1"></i>แสดงข้อมูลสำรอง (${escapeHtml(extraText || 'Cache')}) • ${escapeHtml(timeStr)}</span>`;
+        } else if (state === 'error') {
+            badgeEl.innerHTML = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="bi bi-x-circle-fill me-1"></i>ซิงค์ไม่สำเร็จ • ${escapeHtml(timeStr)}</span>`;
+        }
+    }
+
     async function fetchDashboardData() {
+        setSyncStatusBanner('loading');
         if (!HAS_REAL_BACKEND) {
+            setSyncStatusBanner('success');
             return DEMO_DATA;
         }
         try {
@@ -256,26 +283,39 @@
             });
             if (res.status !== 'success') {
                 if (res.message && res.message.includes('หมดอายุ')) {
+                    setSyncStatusBanner('error');
                     setAuthToken('');
                     showLoginView('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
                     throw new Error('SESSION_EXPIRED');
                 }
                 const fallback = await fetchStaticJsonFallback();
-                if (fallback) return fallback;
+                if (fallback) {
+                    setSyncStatusBanner('fallback', 'Static JSON');
+                    return fallback;
+                }
+                setSyncStatusBanner('error');
                 throw new Error(res.message || 'ไม่สามารถโหลดข้อมูลได้');
             }
             try {
                 localStorage.setItem('w5_admin_dashboard_cache', JSON.stringify(res));
             } catch (e) {}
+            setSyncStatusBanner('success');
             return res;
         } catch (err) {
             if (err.message === 'SESSION_EXPIRED') throw err;
             const fallback = await fetchStaticJsonFallback();
-            if (fallback) return fallback;
+            if (fallback) {
+                setSyncStatusBanner('fallback', 'Static JSON');
+                return fallback;
+            }
             try {
                 const cached = localStorage.getItem('w5_admin_dashboard_cache');
-                if (cached) return JSON.parse(cached);
+                if (cached) {
+                    setSyncStatusBanner('fallback', 'Cache ในเครื่อง');
+                    return JSON.parse(cached);
+                }
             } catch (e) {}
+            setSyncStatusBanner('error');
             throw err;
         }
     }
