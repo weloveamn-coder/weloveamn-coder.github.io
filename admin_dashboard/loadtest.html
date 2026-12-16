@@ -299,7 +299,7 @@
                     try {
                         if (mode === 'register') {
                             const phone = '08' + String(Math.floor(10000000 + Math.random() * 89999999));
-                            targetLabel = 'LOADTEST_' + (idx + 1);
+                            targetLabel = 'test1-' + String(idx + 1).padStart(3, '0');
                             const res = await callGasApiWithBusyRetry({
                                 action: 'register',
                                 data: {
