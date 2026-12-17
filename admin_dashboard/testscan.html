@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ทดสอบเครื่องสแกน QR Code (Auto Slideshow) - งานวันเด็ก กองบิน 5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="../config.js" onerror="console.warn('ไม่พบ config.js — กำลังทำงานในโหมดสาธิต')"></script>
+    <script src="../crypto-helper.js"></script>
+    <script src="../epass-card.js?v=20261213"></script>
+    <script src="./admin-common.js?v=20261216"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+        .admin-navbar {
+            background: linear-gradient(135deg, #0a2540 0%, #1d4ed8 100%);
+            color: #fff;
+        }
+        .qr-stage-card {
+            max-width: 520px;
+            margin: 0 auto;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+        }
+        .login-card {
+            max-width: 420px;
+            margin: 8vh auto;
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- หน้าจอเข้าสู่ระบบแอดมิน -->
+    <div id="loginSection" class="container px-3">
+        <div class="card login-card p-4">
+            <div class="text-center mb-3">
+                <i class="bi bi-shield-lock-fill text-primary" style="font-size: 3rem;"></i>
+                <h4 class="fw-bold mt-2">เข้าสู่ระบบเจ้าหน้าที่</h4>
+                <p class="text-muted small mb-0">หน้าทดสอบเครื่องสแกน QR Code</p>
+            </div>
+            <form id="adminLoginForm">
+                <div class="mb-3">
+                    <label for="adminPassword" class="form-label fw-medium">รหัสผ่านเจ้าหน้าที่</label>
+                    <div class="input-group input-group-lg">
+                        <input type="password" class="form-control" id="adminPassword" placeholder="กรอกรหัสผ่าน" required>
+                        <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="แสดงหรือซ่อนรหัสผ่าน">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="loginError" class="alert alert-danger py-2 small d-none"></div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="loginBtn">
+                    <i class="bi bi-unlock-fill me-1"></i> เข้าสู่ระบบ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ส่วนหลัก -->
+    <div id="adminApp" class="d-none">
+        <nav class="admin-navbar py-3 px-3 px-md-4 shadow-sm mb-4">
+            <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-qr-code fs-4"></i>
+                    <div>
+                        <h5 class="mb-0 fw-bold">ทดสอบเครื่องสแกน QR Code</h5>
+                        <small class="opacity-75">แสดง QR Code ผู้ลงทะเบียนทีละรายการแบบตั้งเวลาเปลี่ยนอัตโนมัติ</small>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="./index.html" class="btn btn-sm btn-light text-primary fw-medium">
+                        <i class="bi bi-house-door me-1"></i> หน้าหลัก Admin
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="refreshDataBtn">
+                        <i class="bi bi-arrow-clockwise me-1"></i> รีเฟรชข้อมูล
+                    </button>
+                    <button type="button" class="btn btn-sm btn-warning text-dark fw-medium" id="logoutBtn">
+                        <i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container px-3 pb-5">
+            <!-- แถบควบคุมเวลาและตัวกรอง -->
+            <div class="card border-0 rounded-4 shadow-sm p-3 mb-4 mx-auto" style="max-width: 720px;">
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-md-4">
+                        <label for="intervalSelect" class="form-label small fw-semibold mb-1">เปลี่ยน QR ทุกๆ</label>
+                        <select class="form-select form-select-sm" id="intervalSelect">
+                            <option value="3">3 วินาที</option>
+                            <option value="5" selected>5 วินาที</option>
+                            <option value="10">10 วินาที</option>
+                            <option value="15">15 วินาที</option>
+                            <option value="30">30 วินาที</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label for="filterSelect" class="form-label small fw-semibold mb-1">กลุ่มข้อมูล</label>
+                        <select class="form-select form-select-sm" id="filterSelect">
+                            <option value="all" selected>ทั้งหมด</option>
+                            <option value="not_checked_in">เฉพาะยังไม่เข้างาน</option>
+                            <option value="checked_in">เฉพาะเข้างานแล้ว</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4 d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-success flex-grow-1 fw-medium" id="toggleAutoBtn">
+                            <i class="bi bi-play-fill me-1"></i> เริ่มอัตโนมัติ
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="resetIdxBtn" title="กลับไปใบแรก">
+                            <i class="bi bi-skip-backward-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- การ์ดแสดง QR Code -->
+            <div class="card qr-stage-card bg-white p-4 text-center">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2" id="indexBadge">0 / 0</span>
+                    <span class="badge bg-warning-subtle text-dark px-3 py-2" id="countdownBadge">หยุดอยู่</span>
+                </div>
+
+                <h3 class="fw-bold text-primary my-2" id="qrEpassId">-</h3>
+
+                <div class="my-3 d-flex justify-content-center">
+                    <div id="qrCanvasBox" class="p-3 border rounded-4 bg-white shadow-sm"></div>
+                </div>
+
+                <div class="fw-bold fs-5 text-dark" id="qrParentName">กำลังโหลดข้อมูล...</div>
+                <div class="text-muted small mb-2" id="qrDetailText">-</div>
+                <div class="mb-3" id="qrStatusBadge"></div>
+
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-outline-primary px-4" id="prevBtn">
+                        <i class="bi bi-chevron-left"></i> ก่อนหน้า
+                    </button>
+                    <button type="button" class="btn btn-primary px-4" id="nextBtn">
+                        ถัดไป <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        const { escapeHtml, initAdminAuth, fetchDashboardData } = window.Wing5Admin;
+        let allItems = [];
+        let filteredItems = [];
+        let currentIdx = 0;
+        let isRunning = false;
+        let timerId = null;
+        let remainingSec = 0;
+
+        function applyFilter() {
+            const mode = document.getElementById('filterSelect').value;
+            filteredItems = allItems.filter(r => {
+                if (mode === 'not_checked_in') return r.checkin_status !== 'เข้างานแล้ว';
+                if (mode === 'checked_in') return r.checkin_status === 'เข้างานแล้ว';
+                return true;
+            });
+            currentIdx = 0;
+            renderCurrentQr();
+        }
+
+        function renderCurrentQr() {
+            const total = filteredItems.length;
+            document.getElementById('indexBadge').textContent = total > 0 ? `${currentIdx + 1} / ${total}` : '0 / 0';
+            const box = document.getElementById('qrCanvasBox');
+
+            if (total === 0) {
+                document.getElementById('qrEpassId').textContent = '-';
+                document.getElementById('qrParentName').textContent = 'ไม่พบข้อมูลในกลุ่มที่เลือก';
+                document.getElementById('qrDetailText').textContent = '-';
+                document.getElementById('qrStatusBadge').innerHTML = '';
+                box.innerHTML = '<div class="text-muted py-5 px-4">ไม่มี QR Code</div>';
+                return;
+            }
+
+            const item = filteredItems[currentIdx];
+            document.getElementById('qrEpassId').textContent = item.epass_id;
+            document.getElementById('qrParentName').textContent = item.parent_name || '-';
+            document.getElementById('qrDetailText').textContent = `ผู้ใหญ่ ${item.total_adults || 0} คน | เด็ก ${item.children_count || 0} คน`;
+            const isCheckedIn = item.checkin_status === 'เข้างานแล้ว';
+            document.getElementById('qrStatusBadge').innerHTML = isCheckedIn
+                ? '<span class="badge bg-success-subtle text-success px-3 py-2">เข้างานแล้ว</span>'
+                : '<span class="badge bg-secondary-subtle text-secondary px-3 py-2">ยังไม่เข้างาน</span>';
+
+            window.Wing5EPass.renderQrCode(box, item.epass_id, 240);
+        }
+
+        function nextSlide() {
+            if (filteredItems.length === 0) return;
+            currentIdx = (currentIdx + 1) % filteredItems.length;
+            renderCurrentQr();
+        }
+
+        function prevSlide() {
+            if (filteredItems.length === 0) return;
+            currentIdx = (currentIdx - 1 + filteredItems.length) % filteredItems.length;
+            renderCurrentQr();
+        }
+
+        function stopAuto() {
+            isRunning = false;
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            const btn = document.getElementById('toggleAutoBtn');
+            btn.innerHTML = '<i class="bi bi-play-fill me-1"></i> เริ่มอัตโนมัติ';
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-success');
+            document.getElementById('countdownBadge').textContent = 'หยุดอยู่';
+        }
+
+        function startAuto() {
+            if (filteredItems.length === 0) return;
+            isRunning = true;
+            const intervalSec = Number(document.getElementById('intervalSelect').value || 5);
+            remainingSec = intervalSec;
+            const btn = document.getElementById('toggleAutoBtn');
+            btn.innerHTML = '<i class="bi bi-pause-fill me-1"></i> หยุดชั่วคราว';
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-danger');
+            document.getElementById('countdownBadge').textContent = `เปลี่ยนใน ${remainingSec} วิ`;
+
+            if (timerId) clearInterval(timerId);
+            timerId = setInterval(() => {
+                remainingSec--;
+                if (remainingSec <= 0) {
+                    nextSlide();
+                    remainingSec = Number(document.getElementById('intervalSelect').value || 5);
+                }
+                document.getElementById('countdownBadge').textContent = `เปลี่ยนใน ${remainingSec} วิ`;
+            }, 1000);
+        }
+
+        document.getElementById('toggleAutoBtn').addEventListener('click', () => {
+            if (isRunning) stopAuto();
+            else startAuto();
+        });
+
+        document.getElementById('intervalSelect').addEventListener('change', () => {
+            if (isRunning) startAuto();
+        });
+
+        document.getElementById('filterSelect').addEventListener('change', () => {
+            stopAuto();
+            applyFilter();
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            nextSlide();
+            if (isRunning) startAuto();
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            prevSlide();
+            if (isRunning) startAuto();
+        });
+
+        document.getElementById('resetIdxBtn').addEventListener('click', () => {
+            currentIdx = 0;
+            renderCurrentQr();
+            if (isRunning) startAuto();
+        });
+
+        async function loadData() {
+            try {
+                const res = await fetchDashboardData();
+                allItems = res.registrations || [];
+                applyFilter();
+            } catch (err) {
+                if (err.message === 'SESSION_EXPIRED') return;
+                document.getElementById('qrParentName').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+            }
+        }
+
+        document.getElementById('refreshDataBtn').addEventListener('click', loadData);
+        initAdminAuth(loadData);
+    </script>
+</body>
+</html>
