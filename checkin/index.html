@@ -118,6 +118,9 @@
                     <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="syncNowBtn" style="font-size: 0.75rem;">
                         <i class="bi bi-arrow-repeat me-1"></i>ซิงค์ตอนนี้
                     </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="reloadDbBtn" style="font-size: 0.75rem;">
+                        <i class="bi bi-database-down me-1"></i>อัปเดตฐานข้อมูล
+                    </button>
                 </div>
 
                 <div class="mb-3">
@@ -361,6 +364,24 @@
                 btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ซิงค์แล้ว';
             } catch (e) {
                 btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ซิงค์ไม่สำเร็จ';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        });
+
+        document.getElementById('reloadDbBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังโหลด...';
+            try {
+                await loadLocalAttendees();
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>อัปเดตแล้ว';
+            } catch (e) {
+                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>โหลดไม่สำเร็จ';
             } finally {
                 setTimeout(() => {
                     btn.innerHTML = originalHtml;
