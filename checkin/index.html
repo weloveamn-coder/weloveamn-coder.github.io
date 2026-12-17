@@ -453,13 +453,18 @@
 
         function triggerManualScan() {
             if (isProcessingScan) return;
+            if (autoScanInputTimer) {
+                clearTimeout(autoScanInputTimer);
+                autoScanInputTimer = null;
+            }
+            usbScanBuffer = '';
             const input = document.getElementById('manualCodeInput');
             const code = input.value.trim();
             if (!code) return;
+            input.value = '';
             isProcessingScan = true;
             processScan(code).finally(() => {
                 isProcessingScan = false;
-                input.value = '';
                 input.focus();
             });
         }
