@@ -300,6 +300,7 @@
             document.getElementById('logTableBody').innerHTML = '';
 
             const sampleIds = await getSampleEpassIds(total);
+            const runTag = 'T' + Date.now().toString(36).slice(-4).toUpperCase();
             const latencies = [];
             let completed = 0, successCount = 0, failCount = 0;
             const startTime = performance.now();
@@ -322,7 +323,7 @@
                     try {
                         if (mode === 'register') {
                             const phone = '08' + String(Math.floor(10000000 + Math.random() * 89999999));
-                            targetLabel = 'test1-' + String(idx + 1).padStart(3, '0');
+                            targetLabel = `${runTag}-${String(idx + 1).padStart(3, '0')}`;
                             const out = await callGasApiWithBusyRetry({
                                 action: 'register',
                                 data: {
