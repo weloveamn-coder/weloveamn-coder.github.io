@@ -467,9 +467,23 @@
         document.getElementById('manualScanBtn').addEventListener('click', triggerManualScan);
 
         document.getElementById('manualCodeInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' || e.key === 'Tab') {
                 e.preventDefault();
                 triggerManualScan();
+            }
+        });
+
+        // ทำงานอัตโนมัติทันทีเมื่อเครื่องสแกนยิงรหัสครบรูปแบบ W5-70-XXXXXX (แม้เครื่องสแกนไม่ได้ส่ง Enter ต่อท้าย)
+        let autoScanInputTimer = null;
+        document.getElementById('manualCodeInput').addEventListener('input', (e) => {
+            if (autoScanInputTimer) clearTimeout(autoScanInputTimer);
+            const val = String(e.target.value || '').trim().toUpperCase();
+            if (/^W5-70-[A-Z0-9]{6}$/.test(val)) {
+                autoScanInputTimer = setTimeout(() => {
+                    if (!isProcessingScan && document.getElementById('manualCodeInput').value.trim().toUpperCase() === val) {
+                        triggerManualScan();
+                    }
+                }, 80);
             }
         });
 
