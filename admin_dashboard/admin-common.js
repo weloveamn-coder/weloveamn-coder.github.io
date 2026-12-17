@@ -130,6 +130,12 @@
     }
 
     function initAdminAuth(onAuthenticated) {
+        const homeUrl = sessionStorage.getItem('w5_home_url');
+        if (homeUrl) {
+            document.querySelectorAll('a[href="./index.html"]').forEach(a => {
+                a.setAttribute('href', homeUrl);
+            });
+        }
         const loginForm = document.getElementById('adminLoginForm');
         const logoutBtn = document.getElementById('logoutBtn');
         const togglePwdBtn = document.getElementById('togglePasswordBtn');
