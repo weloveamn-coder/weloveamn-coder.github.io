@@ -136,7 +136,8 @@
                                     <th>#</th>
                                     <th>Target / ID</th>
                                     <th>สถานะ</th>
-                                    <th>เวลา (ms)</th>
+                                    <th>เวลาที่สำเร็จ</th>
+                                    <th>ใช้เวลา (ms)</th>
                                     <th>หมายเหตุ</th>
                                 </tr>
                             </thead>
@@ -166,7 +167,7 @@
                         await new Promise(r => setTimeout(r, waitMs));
                         continue;
                     }
-                    return res;
+                    return { res, retries: attempt };
                 } catch (err) {
                     lastErr = err;
                     if (attempt >= maxRetries) throw err;
@@ -175,6 +176,14 @@
                 }
             }
             throw lastErr;
+        }
+
+        function formatTimeWithMs(dateObj) {
+            const h = String(dateObj.getHours()).padStart(2, '0');
+            const m = String(dateObj.getMinutes()).padStart(2, '0');
+            const s = String(dateObj.getSeconds()).padStart(2, '0');
+            const ms = String(dateObj.getMilliseconds()).padStart(3, '0');
+            return `${h}:${m}:${s}.${ms}`;
         }
 
         function callGasApi(payload) {
@@ -307,13 +316,14 @@
                     const t0 = performance.now();
                     let targetLabel = '';
                     let ok = false;
+                    let retries = 0;
                     let note = '';
 
                     try {
                         if (mode === 'register') {
                             const phone = '08' + String(Math.floor(10000000 + Math.random() * 89999999));
                             targetLabel = 'test1-' + String(idx + 1).padStart(3, '0');
-                            const res = await callGasApiWithBusyRetry({
+                            const out = await callGasApiWithBusyRetry({
                                 action: 'register',
                                 data: {
                                     parent_name: targetLabel,
@@ -348,6 +358,8 @@
                                     ]
                                 }
                             });
+                            const res = out.res;
+                            retries = out.retries || 0;
                             ok = res && res.status === 'success';
                             if (ok && res.epass_id) {
                                 registeredTestIds.push(res.epass_id);
@@ -367,7 +379,9 @@
                             note = res.status;
                         } else {
                             targetLabel = sampleIds[idx % sampleIds.length];
-                            const res = await callGasApiWithBusyRetry({ action: 'scan', token: authToken, epass_id: targetLabel, mode: 'checkin', station: 'LOADTEST' });
+                            const out = await callGasApiWithBusyRetry({ action: 'scan', token: authToken, epass_id: targetLabel, mode: 'checkin', station: 'LOADTEST' });
+                            const res = out.res;
+                            retries = out.retries || 0;
                             ok = res && (res.status === 'success' || res.status === 'duplicate');
                             note = res.status + (res.message ? ': ' + res.message : '');
                         }
@@ -385,8 +399,16 @@
                     document.getElementById('progressBar').style.width = pct + '%';
                     document.getElementById('progressText').textContent = `กำลังทดสอบ ${completed}/${total} (${pct}%)`;
 
+                    const finishedAt = formatTimeWithMs(new Date());
+                    let statusBadge = '<span class="badge bg-danger">ไม่สำเร็จ</span>';
+                    if (ok && retries > 0) {
+                        statusBadge = `<span class="badge bg-info text-dark">รอคิวซ้ำจนสำเร็จ (Retry ${retries})</span>`;
+                    } else if (ok) {
+                        statusBadge = '<span class="badge bg-success">สำเร็จ</span>';
+                    }
+
                     const tr = document.createElement('tr');
-                    tr.innerHTML = `<td>${idx + 1}</td><td>${targetLabel}</td><td>${ok ? '<span class="badge bg-success">OK</span>' : '<span class="badge bg-danger">FAIL</span>'}</td><td>${dt}</td><td>${note}</td>`;
+                    tr.innerHTML = `<td>${idx + 1}</td><td>${targetLabel}</td><td>${statusBadge}</td><td class="text-muted">${finishedAt}</td><td>${dt}</td><td>${note}</td>`;
                     document.getElementById('logTableBody').prepend(tr);
                 }
             }
