@@ -70,7 +70,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to data/attendees.json"
           else
-            git commit -m "chore: sync attendees.json [skip ci]"
+            git commit -m "chore: sync attendees.json"
             git pull --rebase --autostash origin main
             git push
           fi
