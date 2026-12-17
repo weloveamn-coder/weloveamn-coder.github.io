@@ -156,6 +156,45 @@
                 </div>
             </div>
 
+            <!-- สรุปผลการลงทะเบียน -->
+            <div class="row g-3 mt-3 mb-2">
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100">
+                        <div class="text-muted small">ลงทะเบียนทั้งหมด</div>
+                        <div class="fs-3 fw-bold text-primary" id="statTotalFamilies">0</div>
+                        <div class="small text-muted">ครอบครัว / E-Pass</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100">
+                        <div class="text-muted small">สแกนเข้างานแล้ว</div>
+                        <div class="fs-3 fw-bold text-success" id="statCheckedInFamilies">0</div>
+                        <div class="small text-muted" id="statGiftClaimedText">รับของรางวัลแล้ว 0 ครอบครัว</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100">
+                        <div class="text-muted small">ผู้ใหญ่ทั้งหมด</div>
+                        <div class="fs-3 fw-bold text-dark" id="statTotalAdults">0</div>
+                        <div class="small text-muted" id="statAdultGenderText">ชาย 0 | หญิง 0 คน</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-6 col-lg">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100">
+                        <div class="text-muted small">เด็กทั้งหมด</div>
+                        <div class="fs-3 fw-bold text-info" id="statTotalChildren">0</div>
+                        <div class="small text-muted" id="statChildGenderText">ชาย 0 | หญิง 0</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-lg">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-info">
+                        <div class="text-muted small">ของหาย / พบของ</div>
+                        <div class="fs-3 fw-bold text-info" id="statLostFoundTotal">0</div>
+                        <div class="small text-muted" id="statLostFoundDetail">รอรับ/ตามหา 0 | ส่งคืนแล้ว 0</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- กราฟแสดงข้อมูล (แถวละ 2 กราฟ) -->
             <div class="row g-4 mt-2">
                 <div class="col-lg-6">
@@ -198,6 +237,16 @@
                         </div>
                     </div>
                 </div>
+                <div class="col-lg-6">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-bag-heart-fill text-info me-2"></i>สรุปแจ้งของหาย / พบของ / ส่งคืน
+                        </h6>
+                        <div style="height: 280px;">
+                            <canvas id="lostFoundChart"></canvas>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -214,6 +263,21 @@
         let statusChartInstance = null;
         let vehiclesChartInstance = null;
         let stationsChartInstance = null;
+        let lostFoundChartInstance = null;
+
+        function renderStats(stats, lostFoundItems = []) {
+            document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
+            document.getElementById('statCheckedInFamilies').textContent = stats.checked_in_families || 0;
+            document.getElementById('statGiftClaimedText').textContent = `รับของรางวัลแล้ว ${stats.gift_claimed_families || 0} ครอบครัว`;
+            document.getElementById('statTotalAdults').textContent = stats.total_adults || 0;
+            document.getElementById('statAdultGenderText').textContent = `ชาย ${stats.total_adult_male || 0} | หญิง ${stats.total_adult_female || 0} คน`;
+            document.getElementById('statTotalChildren').textContent = stats.total_children || 0;
+            document.getElementById('statChildGenderText').textContent = `ชาย ${stats.child_male || 0} | หญิง ${stats.child_female || 0}`;
+            const lfResolved = lostFoundItems.filter(i => i.status === 'ส่งคืนเจ้าของแล้ว').length;
+            const lfPending = lostFoundItems.length - lfResolved;
+            document.getElementById('statLostFoundTotal').textContent = lostFoundItems.length;
+            document.getElementById('statLostFoundDetail').textContent = `รอรับ/ตามหา ${lfPending} | ส่งคืนแล้ว ${lfResolved}`;
+        }
 
         function getLuckyDrawSummary(stats, registrations) {
             let wonUnclaimed = 0;
@@ -364,7 +428,43 @@
         async function loadDashboard() {
             try {
                 const res = await fetchDashboardData();
-                renderCharts(res.stats || {}, res.registrations || []);
+                let lfItems = [];
+                if (window.Wing5Admin.HAS_REAL_BACKEND) {
+                    try {
+                        const lfRes = await window.Wing5Admin.callGasApi({ action: 'getLostAndFound' });
+                        if (lfRes && lfRes.status === 'success' && Array.isArray(lfRes.items)) lfItems = lfRes.items;
+                    } catch (e) {}
+                }
+                const stats = res.stats || {};
+                renderStats(stats, lfItems);
+                renderCharts(stats, res.registrations || []);
+
+                const lfLost = lfItems.filter(i => i.type === 'lost' && i.status !== 'ส่งคืนเจ้าของแล้ว').length;
+                const lfFound = lfItems.filter(i => i.type === 'found' && i.status !== 'ส่งคืนเจ้าของแล้ว').length;
+                const lfReturned = lfItems.filter(i => i.status === 'ส่งคืนเจ้าของแล้ว').length;
+                const lfCtx = document.getElementById('lostFoundChart').getContext('2d');
+                if (lostFoundChartInstance) lostFoundChartInstance.destroy();
+                lostFoundChartInstance = new Chart(lfCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['แจ้งของหาย (กำลังตามหา)', 'พบของ (รอรับคืน)', 'ส่งคืนเจ้าของแล้ว'],
+                        datasets: [{
+                            label: 'จำนวน (รายการ)',
+                            data: [lfLost, lfFound, lfReturned],
+                            backgroundColor: ['#ef4444', '#0ea5e9', '#10b981'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } } },
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: { color: '#0f172a', anchor: 'end', align: 'top', offset: 2, font: { weight: 'bold', size: 13 }, formatter: v => v }
+                        }
+                    }
+                });
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
                 alert('โหลดข้อมูลไม่สำเร็จ: ' + err.message);
