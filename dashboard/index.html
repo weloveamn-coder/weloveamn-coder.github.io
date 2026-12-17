@@ -15,7 +15,7 @@
     <!-- โหลดค่าตัวแปรที่สร้างจาก GitHub Repository Secrets (config.js) และโมดูลเข้ารหัส API -->
     <script src="../config.js"></script>
     <script src="../crypto-helper.js"></script>
-    <script src="../epass-card.js"></script>
+    <script src="../epass-card.js?v=20261213"></script>
 
     <style>
         :root {
@@ -402,6 +402,7 @@
                         </div>
 
                         <div class="text-start bg-white rounded-3 p-3 border small">
+                            <div class="mb-1"><strong>ประเภทการลงทะเบียน:</strong> ${escapeHtml(window.Wing5EPass.getRegistrationTypeLabel(record))}</div>
                             <div class="mb-1"><strong>ผู้ลงทะเบียน:</strong> ${escapeHtml(s.parent_name || '-')} (${escapeHtml(s.nationality || '-')})</div>
                             <div class="mb-1"><strong>เบอร์โทร:</strong> ${escapeHtml(s.phone || '-')}</div>
                             <div class="mb-1"><strong>ภูมิลำเนา:</strong> ${escapeHtml(ticket._addressText)}</div>
