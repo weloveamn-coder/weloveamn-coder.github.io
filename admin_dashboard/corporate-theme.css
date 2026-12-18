@@ -33,18 +33,18 @@ body {
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
 }
 
-/* Corporate Cards */
+/* Corporate Cards - Border ชัดเจน */
 .card,
 .stat-card {
     background-color: var(--corp-surface) !important;
-    border: 1px solid var(--corp-border) !important;
+    border: 1.5px solid #cbd5e1 !important;
     border-radius: var(--corp-radius) !important;
     box-shadow: var(--corp-shadow) !important;
 }
 
 .quick-link-card {
     background-color: var(--corp-surface) !important;
-    border: 1px solid var(--corp-border) !important;
+    border: 1.5px solid #cbd5e1 !important;
     border-radius: var(--corp-radius) !important;
     box-shadow: var(--corp-shadow) !important;
     transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
@@ -53,7 +53,15 @@ body {
 .quick-link-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--corp-shadow-hover) !important;
-    border-color: #cbd5e1 !important;
+    border-color: var(--corp-accent) !important;
+}
+
+/* แยกกลุ่มหัวข้อให้ชัดเจน */
+h6.fw-bold.text-secondary {
+    color: var(--corp-navy) !important;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 1rem !important;
 }
 
 .login-card {
