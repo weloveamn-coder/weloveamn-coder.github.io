@@ -183,7 +183,7 @@
                 return;
             }
             try {
-                const res = await callGasApi({ action: 'getLostAndFound' });
+                const res = await callGasApi({ action: 'getLostAndFound', token: getAuthToken() });
                 allItems = (res && res.status === 'success' && Array.isArray(res.items)) ? res.items : [];
                 renderTable();
             } catch (err) {

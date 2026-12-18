@@ -539,7 +539,7 @@
                 let lfItems = [];
                 if (window.Wing5Admin.HAS_REAL_BACKEND) {
                     try {
-                        const lfRes = await window.Wing5Admin.callGasApi({ action: 'getLostAndFound' });
+                        const lfRes = await window.Wing5Admin.callGasApi({ action: 'getLostAndFound', token: window.Wing5Admin.getAuthToken() });
                         if (lfRes && lfRes.status === 'success' && Array.isArray(lfRes.items)) lfItems = lfRes.items;
                     } catch (e) {}
                 }

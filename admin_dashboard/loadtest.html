@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="../config.js"></script>
     <script src="../crypto-helper.js"></script>
+    <script src="../attendees-crypto.js"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background-color: #f1f5f9; color: #1e293b; }
         .login-wrapper { min-height: 100vh; background: linear-gradient(135deg, #0a2540 0%, #0056b3 60%, #0ea5e9 100%); }
@@ -209,6 +210,7 @@
                 if (res.status === 'success' && res.token) {
                     authToken = res.token;
                     sessionStorage.setItem('w5_admin_token', authToken);
+                    window.Wing5Attendees.setDataKey(res.data_key || '');
                     showApp();
                 } else {
                     errEl.textContent = res.message || 'รหัสผ่านไม่ถูกต้อง';
@@ -223,6 +225,7 @@
         document.getElementById('logoutBtn').addEventListener('click', () => {
             authToken = '';
             sessionStorage.removeItem('w5_admin_token');
+            window.Wing5Attendees.setDataKey(null);
             location.reload();
         });
 
@@ -273,12 +276,9 @@
                 return registeredTestIds.slice(0, needed);
             }
             try {
-                const res = await fetch('../data/attendees.json?t=' + Date.now(), { cache: 'no-store' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data.attendees) && data.attendees.length > 0) {
-                        return data.attendees.slice(0, needed).map(a => a.epass_id);
-                    }
+                const result = await window.Wing5Attendees.fetchAttendees('../data/attendees.json');
+                if (result.status === 'ok' && result.attendees.length > 0) {
+                    return result.attendees.slice(0, needed).map(a => a.epass_id);
                 }
             } catch (e) {}
             const fallback = [];

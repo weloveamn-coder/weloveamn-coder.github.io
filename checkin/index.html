@@ -13,6 +13,7 @@
     <!-- โหลดค่าตัวแปรที่สร้างจาก GitHub Repository Secrets (config.js) และโมดูลเข้ารหัส API -->
     <script src="../config.js"></script>
     <script src="../crypto-helper.js"></script>
+    <script src="../attendees-crypto.js"></script>
     <script src="../epass-card.js"></script>
 
     <style>
@@ -172,10 +173,18 @@
         let isSyncingBatch = false;
         let batchSyncTimer = null;
 
-        function persistLocalCache() {
+        // Cache ในเครื่องถูกเข้ารหัส AES-256-GCM ด้วยคีย์ที่ได้หลัง login (ไม่มีคีย์ = ไม่บันทึก)
+        async function persistLocalCache() {
             try {
-                localStorage.setItem(LOCAL_DB_CACHE_KEY, JSON.stringify(Array.from(localAttendeeMap.values())));
+                await window.Wing5Attendees.saveEncryptedCache(LOCAL_DB_CACHE_KEY, Array.from(localAttendeeMap.values()));
             } catch (e) {}
+        }
+
+        function setLocalDbWarning(message) {
+            const badge = document.getElementById('localDbBadge');
+            if (!badge) return;
+            badge.classList.toggle('bg-warning-subtle', Boolean(message));
+            badge.title = message || '';
         }
 
         function persistCheckedInSet() {
@@ -211,25 +220,28 @@
         }
 
         async function loadLocalAttendees() {
-            // 1. โหลดจาก localStorage ก่อนเพื่อให้พร้อมใช้งานทันทีแม้ไม่มีเน็ต
+            // 1. โหลด cache (เข้ารหัส) จาก localStorage ก่อนเพื่อให้พร้อมใช้งานทันทีแม้ไม่มีเน็ต
             try {
-                const cached = JSON.parse(localStorage.getItem(LOCAL_DB_CACHE_KEY) || '[]');
-                indexAttendees(cached);
+                indexAttendees(await window.Wing5Attendees.loadEncryptedCache(LOCAL_DB_CACHE_KEY));
             } catch (e) {}
 
-            // 2. โหลดไฟล์ Static JSON ล่าสุดจาก github.io
+            // 2. โหลดไฟล์ Static JSON (เข้ารหัส + ลดข้อมูล) ล่าสุดจาก github.io แล้วถอดรหัสด้วยคีย์จาก login
             try {
-                const res = await fetch('../data/attendees.json?t=' + Date.now(), { cache: 'no-store' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data.attendees)) {
-                        indexAttendees(data.attendees);
-                        persistLocalCache();
-                        persistCheckedInSet();
-                    }
+                const result = await window.Wing5Attendees.fetchAttendees('../data/attendees.json');
+                if (result.status === 'ok') {
+                    indexAttendees(result.attendees);
+                    await persistLocalCache();
+                    persistCheckedInSet();
+                    setLocalDbWarning('');
+                } else if (result.status === 'no_key') {
+                    setLocalDbWarning('ยังไม่ได้รับคีย์ถอดรหัสจากเซิร์ฟเวอร์ ระบบจะตรวจบัตรผ่านเซิร์ฟเวอร์ทีละใบแทน');
+                } else if (result.status === 'decrypt_failed') {
+                    setLocalDbWarning('ถอดรหัสฐานข้อมูลไม่สำเร็จ (คีย์ไม่ตรงกัน) ระบบจะตรวจบัตรผ่านเซิร์ฟเวอร์ทีละใบแทน');
+                } else {
+                    setLocalDbWarning('ยังไม่มีฐานข้อมูลเข้ารหัสบนเว็บไซต์ ระบบจะตรวจบัตรผ่านเซิร์ฟเวอร์ทีละใบแทน');
                 }
             } catch (e) {
-                // ออฟไลน์: ใช้ข้อมูลจาก localStorage ต่อไปได้
+                // ออฟไลน์: ใช้ข้อมูลจาก cache ต่อไปได้
             }
         }
 
@@ -324,6 +336,9 @@
             }
             authToken = '';
             sessionStorage.removeItem('w5_admin_token');
+            window.Wing5Attendees.setDataKey(null);
+            localAttendeeMap.clear();
+            updateLocalDbBadge();
             document.getElementById('adminPasswordInput').value = '';
             showLoginView(reason);
         }
@@ -422,6 +437,8 @@
                 if (res.status === 'success' && res.token) {
                     authToken = res.token;
                     sessionStorage.setItem('w5_admin_token', authToken);
+                    // คีย์ถอดรหัส data/attendees.json (ส่งมาจาก GAS เฉพาะหลัง login สำเร็จ)
+                    window.Wing5Attendees.setDataKey(res.data_key || '');
                     showScannerView();
                 } else {
                     errEl.textContent = res.message || 'รหัสผ่านไม่ถูกต้อง';
@@ -553,8 +570,8 @@
                         <div><strong>รหัส:</strong> ${escapeHtml(r.epass_id)} | <strong>ผู้ปกครอง:</strong> ${escapeHtml(r.parent_name)}</div>
                         <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass ? window.Wing5EPass.formatVehicle(r) : (r.vehicle || '-'))}</div>
                         <div class="mt-1 p-2 bg-white rounded border text-dark">
-                            <div><strong>ผู้ติดตาม (ผู้ใหญ่รวม ${r.total_adults || 0} คน):</strong> ${escapeHtml(r.followers_summary || '-')}</div>
-                            <div class="mt-1"><strong>จำนวนเด็ก (${r.children_count || 0} คน):</strong> ${escapeHtml(r.children_summary || '-')}</div>
+                            <div><strong>ผู้ติดตาม (ผู้ใหญ่รวม ${Number(r.total_adults) || 0} คน):</strong> ${escapeHtml(r.followers_summary || '-')}</div>
+                            <div class="mt-1"><strong>จำนวนเด็ก (${Number(r.children_count) || 0} คน):</strong> ${escapeHtml(r.children_summary || '-')}</div>
                         </div>
                     </div>
                 </div>`;
@@ -567,7 +584,7 @@
                 <div class="alert alert-danger border-danger">
                     <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-1"></i> แจ้งเตือน: ทำรายการซ้ำ!</h6>
                     <div class="small">${escapeHtml(message)}</div>
-                    <div class="small mt-1">ผู้ปกครอง: ${escapeHtml(r.parent_name)} (เด็ก ${r.children_count || 0} คน)</div>
+                    <div class="small mt-1">ผู้ปกครอง: ${escapeHtml(r.parent_name)} (เด็ก ${Number(r.children_count) || 0} คน)</div>
                 </div>`;
         }
 

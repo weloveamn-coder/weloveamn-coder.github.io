@@ -95,6 +95,38 @@ function handleLookupPass(payload) {
    - **Name:** `GAS_SCRIPT_URL` | **Secret:** วาง Web app URL (`/exec`)
    - **Name:** `GAS_API_SECRET` | **Secret:** วางรหัสลับให้ตรงกับ `GAS_API_SECRET` ใน Script Properties
 
+### ขั้นตอนที่ 2.1: เข้ารหัสฐานข้อมูลจุดสแกน (`data/attendees.json`)
+ไฟล์ `data/attendees.json` อยู่บนเว็บสาธารณะ จึงป้องกันไว้ 2 ชั้น:
+1. **ลดข้อมูล (Data Minimization):** เก็บเฉพาะ `epass_id`, ชื่อผู้ปกครองแบบปิดบัง (เช่น `นาย สม*** ใจ***`), `total_adults`, `children_count`, `checked_in`
+2. **เข้ารหัส AES-256-GCM:** เข้ารหัสใน GitHub Actions (`.github/scripts/build-attendees.mjs`) และถอดรหัสบนจุดสแกนด้วยคีย์ที่ GAS ส่งมาให้ **หลัง login สำเร็จเท่านั้น** (`attendees-crypto.js`)
+
+**ขั้นตอนตั้งค่า:**
+1. สร้างคีย์: `openssl rand -base64 32`
+2. นำคีย์ไปใส่ใน **ทั้ง 2 ที่** ให้ตรงกัน:
+   - GitHub > Settings > Secrets > Actions: `ATTENDEES_DATA_KEY`
+   - Apps Script > Script Properties: `ATTENDEES_DATA_KEY`
+3. (แนะนำ) สร้าง Secret แยกสำหรับ `export_attendees` ชื่อ `GAS_EXPORT_SECRET` ใส่ทั้งใน GitHub Secrets และ Script Properties **ห้ามใส่ใน `config.js`** เพราะไฟล์นั้นเป็นสาธารณะ
+4. แก้ `Code.gs`:
+
+```javascript
+// ใน handleLogin เมื่อรหัสผ่านถูกต้อง ให้ส่ง data_key กลับไปด้วย
+const props = PropertiesService.getScriptProperties();
+return {
+  status: 'success',
+  token: token,
+  data_key: props.getProperty('ATTENDEES_DATA_KEY') || ''
+};
+
+// ใน export_attendees ให้ตรวจกับ Secret ที่แยกจาก GAS_API_SECRET (ซึ่งเป็นค่าสาธารณะใน config.js)
+const exportSecret = props.getProperty('GAS_EXPORT_SECRET');
+if (!exportSecret || payload.secret !== exportSecret) {
+  return { status: 'error', message: 'unauthorized' };
+}
+```
+
+> หาก Workflow ไม่พบ `ATTENDEES_DATA_KEY` จะหยุดทำงาน (fail) และไม่เผยแพร่ข้อมูลแบบไม่เข้ารหัส
+> หากจุดสแกนยังไม่ได้รับคีย์ (เช่น ยังไม่ได้แก้ `Code.gs`) ระบบยังใช้งานได้ แต่จะตรวจบัตรผ่านเซิร์ฟเวอร์ (`verify_ticket`) ทีละใบแทน
+
 ### ขั้นตอนที่ 3: อัปโหลดขึ้น GitHub และเปิด GitHub Pages
 1. อัปโหลดทุกไฟล์ **ยกเว้น `Code.gs`** ขึ้น Branch `main`
 2. ไปที่ **Settings > Pages** เลือก Source เป็น **GitHub Actions**

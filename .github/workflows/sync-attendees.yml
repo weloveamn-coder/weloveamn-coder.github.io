@@ -19,48 +19,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fetch attendees from GAS and update data/attendees.json
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch, minimize and encrypt attendees -> data/attendees.json
         env:
           GAS_SCRIPT_URL: ${{ secrets.GAS_SCRIPT_URL }}
           GAS_API_SECRET: ${{ secrets.GAS_API_SECRET }}
+          GAS_EXPORT_SECRET: ${{ secrets.GAS_EXPORT_SECRET }}
+          ATTENDEES_DATA_KEY: ${{ secrets.ATTENDEES_DATA_KEY }}
         run: |
           if [ -z "$GAS_SCRIPT_URL" ]; then
             echo "GAS_SCRIPT_URL is not set. Skipping sync."
             exit 0
           fi
-
-          node -e '
-            const fs = require("fs");
-            const crypto = require("crypto");
-
-            async function run() {
-              const url = process.env.GAS_SCRIPT_URL;
-              const secret = process.env.GAS_API_SECRET || "";
-              const payload = JSON.stringify({ action: "export_attendees", secret });
-              const res = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: payload,
-                redirect: "follow"
-              });
-              if (!res.ok) throw new Error("HTTP " + res.status);
-              const data = await res.json();
-              if (data.status !== "success" || !Array.isArray(data.attendees)) {
-                throw new Error("Invalid response from GAS: " + JSON.stringify(data));
-              }
-              const out = {
-                updated_at: new Date().toISOString(),
-                attendees: data.attendees
-              };
-              fs.mkdirSync("data", { recursive: true });
-              fs.writeFileSync("data/attendees.json", JSON.stringify(out, null, 2) + "\n");
-              console.log("Synced " + data.attendees.length + " attendees.");
-            }
-            run().catch(err => {
-              console.error(err);
-              process.exit(1);
-            });
-          '
+          node .github/scripts/build-attendees.mjs
 
       - name: Commit and push if changed
         run: |
