@@ -1,0 +1,99 @@
+/**
+ * ============================================================================
+ * Wing 5 Corporate & Enterprise UI Theme
+ * โทนสี: Navy Blue (#0f172a / #1e3a5f), White (#ffffff), Light Gray (#f8fafc)
+ * ============================================================================
+ */
+:root {
+    --corp-navy: #0f172a;
+    --corp-navy-mid: #1e3a5f;
+    --corp-accent: #1d4ed8;
+    --corp-teal: #0f766e;
+    --corp-bg: #f8fafc;
+    --corp-surface: #ffffff;
+    --corp-border: #e2e8f0;
+    --corp-text: #1e293b;
+    --corp-muted: #64748b;
+    --corp-radius: 10px;
+    --corp-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --corp-shadow-hover: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+body {
+    font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    background-color: var(--corp-bg) !important;
+    color: var(--corp-text) !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Navbar */
+.admin-navbar {
+    background: var(--corp-navy) !important;
+    border-bottom: 3px solid var(--corp-accent);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
+}
+
+/* Corporate Cards */
+.card,
+.stat-card {
+    background-color: var(--corp-surface) !important;
+    border: 1px solid var(--corp-border) !important;
+    border-radius: var(--corp-radius) !important;
+    box-shadow: var(--corp-shadow) !important;
+}
+
+.quick-link-card {
+    background-color: var(--corp-surface) !important;
+    border: 1px solid var(--corp-border) !important;
+    border-radius: var(--corp-radius) !important;
+    box-shadow: var(--corp-shadow) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+}
+
+.quick-link-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--corp-shadow-hover) !important;
+    border-color: #cbd5e1 !important;
+}
+
+.login-card {
+    border: 1px solid var(--corp-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Tables & Forms */
+.table thead th {
+    background-color: #f1f5f9 !important;
+    color: var(--corp-navy) !important;
+    font-weight: 600;
+    border-bottom: 1px solid var(--corp-border) !important;
+}
+
+.form-control,
+.form-select {
+    border-color: #cbd5e1;
+    border-radius: 8px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--corp-accent);
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.12);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
