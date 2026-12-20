@@ -175,6 +175,50 @@
             font-size: 0.82rem;
         }
 
+        /* ปรับการแสดงผลบนหน้าจอมือถือให้พอดีจอ ไม่ล้นขอบ */
+        body {
+            overflow-x: hidden;
+        }
+
+        #qrcodeBox img,
+        #qrcodeBox canvas {
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        @media (max-width: 576px) {
+            .hero-banner {
+                padding: 1.5rem 1rem 2.25rem !important;
+            }
+            .hero-banner h1 {
+                font-size: 1.35rem !important;
+            }
+            #ticketModal .modal-dialog {
+                margin: 0.5rem;
+            }
+            #ticketModal .modal-body {
+                padding: 0.75rem 0.9rem;
+            }
+            .ticket-box {
+                padding: 0.85rem !important;
+            }
+            #ticketCode {
+                font-size: 1.35rem;
+            }
+            #qrcodeBox img,
+            #qrcodeBox canvas {
+                max-width: 145px !important;
+            }
+            .ticket-box .bg-white {
+                padding: 0.75rem !important;
+                font-size: 0.8rem;
+            }
+            .ticket-notice-banner {
+                font-size: 0.75rem;
+                padding: 0.5rem !important;
+            }
+        }
+
         #qrcodeBox {
             display: inline-block;
             padding: 12px;
