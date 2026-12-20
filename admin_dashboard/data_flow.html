@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แผนผังการรับส่งและเข้ารหัสข้อมูล (Data Flow & Encryption) - Admin กองบิน 5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="./corporate-theme.css?v=20261218">
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+        .admin-navbar {
+            background: linear-gradient(135deg, #0a2540 0%, #1d4ed8 100%);
+            color: #fff;
+        }
+        .flow-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+        }
+        .tab-btn {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .tab-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+        .tab-btn.active {
+            background: #1d4ed8;
+            color: #ffffff;
+            border-color: #1d4ed8;
+            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+        }
+        .legend-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .diagram-wrapper {
+            overflow-x: auto;
+            padding: 12px 4px;
+        }
+        .diagram-svg {
+            min-width: 920px;
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .node-box {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .flow-path {
+            transition: opacity 0.2s ease, stroke-width 0.2s ease;
+        }
+        .dimmed {
+            opacity: 0.2;
+        }
+        .overview-banner {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+        .step-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+            height: 100%;
+            transition: all 0.2s ease;
+        }
+        .step-card.highlighted {
+            border-color: #1d4ed8;
+            box-shadow: 0 8px 24px rgba(29, 78, 216, 0.12);
+            transform: translateY(-2px);
+        }
+        .step-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .badge-1 { background: #dbeafe; color: #1e40af; }
+        .badge-2 { background: #fef3c7; color: #b45309; }
+        .badge-3 { background: #d1fae5; color: #065f46; }
+        .badge-4 { background: #ede9fe; color: #5b21b6; }
+        code {
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="admin-navbar py-3 px-4 mb-4 shadow-sm">
+        <div class="container-fluid d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-diagram-3-fill me-2"></i>แผนผังการรับส่งและเข้ารหัสข้อมูล (Data Flow & Encryption)
+                </h5>
+                <small class="opacity-75">ระบบลงทะเบียนและเช็กอินงานวันเด็กแห่งชาติ กองบิน 5 ประจำปี 2570</small>
+            </div>
+            <a href="./index.html" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> กลับหน้าหลัก Admin
+            </a>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 pb-5" style="max-width: 1320px;">
+
+        <!-- แถบควบคุมและแผนผัง -->
+        <div class="flow-card p-4 mb-4">
+            <div class="d-flex flex-wrap gap-2 mb-3" id="filterTabs">
+                <button class="tab-btn active" data-step="all">ภาพรวมทั้งหมด</button>
+                <button class="tab-btn" data-step="1">1. Sheet → Git</button>
+                <button class="tab-btn" data-step="2">2. เว็บ → Sheet</button>
+                <button class="tab-btn" data-step="3">3. Git/Sheet → หน้างาน</button>
+                <button class="tab-btn" data-step="4">4. แผงควบคุมแอดมิน</button>
+            </div>
+
+            <div class="d-flex flex-wrap gap-4 mb-3 small text-secondary">
+                <div><span class="legend-dot" style="background:#2563eb;"></span>HTTPS / TLS</div>
+                <div><span class="legend-dot" style="background:#059669;"></span>HTTPS + AES-256-GCM</div>
+                <div><span class="legend-dot" style="background:#d97706;"></span>HTTPS POST</div>
+                <div><span class="legend-dot" style="background:#7c3aed;"></span>HTTPS (Admin / Live Monitor)</div>
+            </div>
+
+            <div class="diagram-wrapper">
+                <svg class="diagram-svg" viewBox="0 0 1040 470" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                        </marker>
+                        <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                        </marker>
+                        <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                        </marker>
+                        <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+                        </marker>
+                    </defs>
+
+                    <!-- เส้นเชื่อมโยง (Flow Paths) -->
+                    <!-- Step 1: GAS -> GitHub Actions -->
+                    <g class="flow-path" data-steps="1">
+                        <path d="M 210 190 Q 240 110 295 105" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-blue)"/>
+                        <rect x="200" y="95" width="76" height="26" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+                        <text x="238" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">HTTPS</text>
+                    </g>
+
+                    <!-- Step 1: GitHub Actions -> GitHub Pages -->
+                    <g class="flow-path" data-steps="1">
+                        <path d="M 495 100 L 560 100" fill="none" stroke="#059669" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-green)"/>
+                        <rect x="502" y="112" width="54" height="24" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+                        <text x="529" y="128" text-anchor="middle" font-size="12" font-weight="600" fill="#065f46">AES</text>
+                    </g>
+
+                    <!-- Step 3: GitHub Pages -> หน้างาน -->
+                    <g class="flow-path" data-steps="3">
+                        <path d="M 755 110 Q 810 115 835 190" fill="none" stroke="#059669" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-green)"/>
+                        <rect x="752" y="82" width="125" height="26" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+                        <text x="814" y="99" text-anchor="middle" font-size="12" font-weight="600" fill="#065f46">🔒 HTTPS + AES</text>
+                    </g>
+
+                    <!-- Step 2: หน้างาน/เว็บ -> GAS (HTTPS POST) -->
+                    <g class="flow-path" data-steps="2">
+                        <path d="M 800 220 L 245 220" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-orange)"/>
+                        <rect x="355" y="205" width="335" height="28" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+                        <text x="522" y="223" text-anchor="middle" font-size="12" font-weight="600" fill="#b45309">ลงทะเบียน / ผลสแกน / แจ้งของหาย (HTTPS POST)</text>
+                    </g>
+
+                    <!-- Step 3: GAS -> หน้างาน (HTTPS GET) -->
+                    <g class="flow-path" data-steps="3">
+                        <path d="M 240 265 Q 520 295 800 265" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-blue)"/>
+                        <rect x="370" y="268" width="305" height="26" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+                        <text x="522" y="285" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">ดึงสถิติสด / รายการของหาย (HTTPS GET)</text>
+                    </g>
+
+                    <!-- Step 4: GAS <-> Admin Control Panel -->
+                    <g class="flow-path" data-steps="4">
+                        <path d="M 140 285 Q 150 395 335 405" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-purple)"/>
+                        <rect x="70" y="370" width="215" height="26" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+                        <text x="177" y="387" text-anchor="middle" font-size="12" font-weight="600" fill="#5b21b6">Live Monitor / จัดการข้อมูล (HTTPS)</text>
+                    </g>
+
+                    <!-- Step 4: GitHub Pages -> Admin (ค้นหา/ข้อมูล) -->
+                    <g class="flow-path" data-steps="4">
+                        <path d="M 670 165 Q 715 310 685 375" fill="none" stroke="#059669" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-green)"/>
+                        <rect x="640" y="305" width="175" height="26" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+                        <text x="727" y="322" text-anchor="middle" font-size="12" font-weight="600" fill="#065f46">🔒 โหลดฐานข้อมูล (HTTPS+AES)</text>
+                    </g>
+
+                    <!-- กล่อง Node 1: Google Sheets + GAS -->
+                    <g class="node-box" data-steps="1,2,3,4">
+                        <rect x="30" y="175" width="210" height="110" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <rect x="44" y="187" width="182" height="28" rx="6" fill="#dcfce7"/>
+                        <text x="135" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">Google Sheets</text>
+                        <text x="135" y="236" text-anchor="middle" font-size="13" font-weight="600" fill="#1e293b">ฐานข้อมูลแม่</text>
+                        <text x="135" y="255" text-anchor="middle" font-size="11.5" fill="#64748b">+ Apps Script (GAS)</text>
+                        <text x="135" y="272" text-anchor="middle" font-size="11" fill="#94a3b8">script.google.com</text>
+                    </g>
+
+                    <!-- กล่อง Node 2: GitHub Actions -->
+                    <g class="node-box" data-steps="1">
+                        <rect x="300" y="45" width="195" height="115" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <rect x="314" y="57" width="167" height="28" rx="6" fill="#dbeafe"/>
+                        <text x="397" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">GitHub Actions</text>
+                        <text x="397" y="106" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">รันทุก 5 นาที / Manual</text>
+                        <text x="397" y="125" text-anchor="middle" font-size="12" font-weight="600" fill="#059669">เข้ารหัส AES-256-GCM</text>
+                        <text x="397" y="144" text-anchor="middle" font-size="11" fill="#64748b">build-attendees.mjs</text>
+                    </g>
+
+                    <!-- กล่อง Node 3: GitHub Pages -->
+                    <g class="node-box" data-steps="1,3,4">
+                        <rect x="565" y="45" width="190" height="115" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <rect x="579" y="57" width="162" height="28" rx="6" fill="#dcfce7"/>
+                        <text x="660" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">GitHub Pages</text>
+                        <text x="660" y="106" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">ไฟล์ data/attendees.json</text>
+                        <text x="660" y="125" text-anchor="middle" font-size="12" font-weight="600" fill="#d97706">🔒 เข้ารหัสแล้ว</text>
+                        <text x="660" y="144" text-anchor="middle" font-size="11" fill="#64748b">+ หน้าเว็บ HTML</text>
+                    </g>
+
+                    <!-- กล่อง Node 4: เบราว์เซอร์หน้างาน / ผู้ร่วมงาน -->
+                    <g class="node-box" data-steps="2,3">
+                        <rect x="805" y="175" width="210" height="115" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <rect x="819" y="187" width="182" height="28" rx="6" fill="#fef3c7"/>
+                        <text x="910" y="206" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">หน้างาน / ผู้ร่วมงาน</text>
+                        <text x="910" y="235" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">เบราว์เซอร์หน้างาน</text>
+                        <text x="910" y="254" text-anchor="middle" font-size="11.5" fill="#d97706">🔑 ถอดรหัสในเครื่อง</text>
+                        <text x="910" y="272" text-anchor="middle" font-size="11" fill="#64748b">index / checkin / dashboard / lost_found</text>
+                    </g>
+
+                    <!-- กล่อง Node 5: Admin Control Panel -->
+                    <g class="node-box" data-steps="4">
+                        <rect x="340" y="345" width="340" height="105" rx="12" fill="#ffffff" stroke="#c084fc" stroke-width="2"/>
+                        <rect x="358" y="357" width="304" height="28" rx="6" fill="#f3e8ff"/>
+                        <text x="510" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#6b21a8">Admin Control Panel</text>
+                        <text x="510" y="405" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">admin_dashboard/ &amp; private_dashboard/</text>
+                        <text x="510" y="427" text-anchor="middle" font-size="11.5" fill="#64748b">• จัดการผู้ลงทะเบียน • จับฉลาก • แจ้งของหาย • ทดสอบระบบ</text>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
+        <!-- กล่องภาพรวม -->
+        <div class="overview-banner mb-4">
+            <strong>ภาพรวม:</strong> ทุกเส้นทางส่งข้อมูลผ่าน <strong>HTTPS (TLS)</strong> 100% ทั้งระบบลงทะเบียน, หน้างานสแกน QR, จอแดชบอร์ด และแผงควบคุมแอดมิน โดยไฟล์รายชื่อหลัก (<code>data/attendees.json</code>) เข้ารหัสซ้ำด้วย <strong>AES-256-GCM</strong> และถอดรหัสเฉพาะในเครื่องผู้ใช้งานเท่านั้น
+        </div>
+
+        <!-- การ์ดอธิบาย 4 ขั้นตอน -->
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card" data-card-step="1">
+                    <span class="step-badge badge-1">1. Sheet → Git</span>
+                    <h6 class="fw-bold mb-2">Google Sheets → GitHub</h6>
+                    <p class="small text-secondary mb-0">
+                        <strong>GitHub Actions</strong> (<code>sync-attendees.yml</code>) ดึงรายชื่อจาก GAS ผ่าน <strong>HTTPS</strong> ทุก 5 นาที จากนั้น <code>build-attendees.mjs</code> ย่อขนาดและเข้ารหัส <strong>AES-256-GCM</strong> ก่อนอัปขึ้น GitHub Pages เป็นไฟล์ <code>data/attendees.json</code>
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card" data-card-step="2">
+                    <span class="step-badge badge-2">2. เว็บแอป → Sheet</span>
+                    <h6 class="fw-bold mb-2">ผู้ร่วมงาน / จนท. → Sheet</h6>
+                    <p class="small text-secondary mb-0">
+                        หน้าลงทะเบียน (<code>index.html</code>), จุดสแกน QR (<code>checkin/</code>) และหน้าแจ้งของหาย (<code>lost_found/</code>) ยิงข้อมูลลงทะเบียน ผลสแกนแบบ Batch และแจ้งของหายตรงไปยัง Google Apps Script ผ่าน <strong>HTTPS POST</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card" data-card-step="3">
+                    <span class="step-badge badge-3">3. Git / Sheet → หน้างาน</span>
+                    <h6 class="fw-bold mb-2">GitHub Pages &amp; Sheet → หน้างาน</h6>
+                    <p class="small text-secondary mb-0">
+                        ระบบเช็กอินโหลดรายชื่อแบบ <strong>เข้ารหัส 2 ชั้น (HTTPS + AES-256-GCM)</strong> มาถอดรหัสในเครื่องเพื่อสแกนแบบ Local-First ส่วนหน้าแดชบอร์ดและรายการของหายดึงสถิติสดผ่าน <strong>HTTPS GET</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card" data-card-step="4">
+                    <span class="step-badge badge-4">4. แผงควบคุมแอดมิน</span>
+                    <h6 class="fw-bold mb-2">Admin Control Panel</h6>
+                    <p class="small text-secondary mb-0">
+                        หน้า <code>admin_dashboard/</code> และ <code>private_dashboard/</code> เชื่อมต่อ GAS ผ่าน <strong>HTTPS</strong> เพื่อดู Live Monitor, จัดการผู้ลงทะเบียน, ข้อมูลรถ, จับฉลาก (<code>lucky_draw.html</code>), จัดการของหาย (<code>lost_found.html</code>) และทดสอบระบบ
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const tabButtons = document.querySelectorAll('#filterTabs .tab-btn');
+        const flowPaths = document.querySelectorAll('.flow-path');
+        const nodeBoxes = document.querySelectorAll('.node-box');
+        const stepCards = document.querySelectorAll('.step-card');
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedStep = btn.dataset.step;
+
+                tabButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                if (selectedStep === 'all') {
+                    flowPaths.forEach(el => el.classList.remove('dimmed'));
+                    nodeBoxes.forEach(el => el.classList.remove('dimmed'));
+                    stepCards.forEach(el => el.classList.remove('highlighted'));
+                    return;
+                }
+
+                flowPaths.forEach(el => {
+                    const steps = el.dataset.steps.split(',');
+                    el.classList.toggle('dimmed', !steps.includes(selectedStep));
+                });
+
+                nodeBoxes.forEach(el => {
+                    const steps = el.dataset.steps.split(',');
+                    el.classList.toggle('dimmed', !steps.includes(selectedStep));
+                });
+
+                stepCards.forEach(el => {
+                    el.classList.toggle('highlighted', el.dataset.cardStep === selectedStep);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
