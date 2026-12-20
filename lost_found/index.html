@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>แจ้งของหาย / พบของ - งานวันเด็ก กองบิน 5 ประจำปี 2570</title>
+    <title>แจ้งของหาย - งานวันเด็ก กองบิน 5 ประจำปี 2570</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <body>
     <header class="hero-header py-4 px-3 mb-4 shadow-sm">
         <div class="container text-center" style="max-width: 820px;">
-            <h4 class="fw-bold mb-1"><i class="bi bi-bag-heart-fill me-2"></i>ศูนย์แจ้งของหาย / พบของ</h4>
+            <h4 class="fw-bold mb-1"><i class="bi bi-bag-heart-fill me-2"></i>ศูนย์แจ้งของหาย</h4>
             <p class="small opacity-75 mb-2">งานวันเด็กแห่งชาติ กองบิน 5 ประจำปี 2570</p>
             <a href="../index.html" class="btn btn-sm btn-outline-light rounded-pill px-3">
                 <i class="bi bi-arrow-left me-1"></i> กลับหน้าลงทะเบียน
@@ -42,68 +42,38 @@
     </header>
 
     <main class="container pb-5 px-3" style="max-width: 880px;">
-        <!-- ฟอร์มแจ้งของหาย / แจ้งพบของ -->
+        <!-- ฟอร์มแจ้งของหาย -->
         <div class="card main-card bg-white p-3 p-md-4 mb-4">
-            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-megaphone-fill me-2"></i>แจ้งของหาย หรือ แจ้งพบของตกหล่น</h6>
+            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-megaphone-fill me-2"></i>แจ้งของหาย (ตามหาของ)</h6>
+            <div class="alert alert-info py-2 px-3 small mb-3">
+                <i class="bi bi-info-circle-fill me-1"></i> หากท่านเก็บสิ่งของได้ กรุณานำส่งที่ <strong>กองอำนวยการ</strong> โดยตรง เพื่อความรวดเร็วในการส่งคืนเจ้าของ
+            </div>
             <form id="lostFoundForm">
                 <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">ประเภทการแจ้ง <span class="text-danger">*</span></label>
-                        <select class="form-select" id="lfType" required>
-                            <option value="lost" selected>แจ้งของหาย (ตามหาของ)</option>
-                            <option value="found">แจ้งพบของ (เก็บของได้)</option>
-                        </select>
-                    </div>
                     <div class="col-md-8">
                         <label class="form-label small fw-semibold">ชื่อสิ่งของ / ลักษณะเด่น <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="lfItemName" placeholder="เช่น กระเป๋าสะพายสีดำ, โทรศัพท์มือถือ, กุญแจรถ" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">จุดที่พบ / จุดที่คาดว่าหาย</label>
+                        <label class="form-label small fw-semibold">จุดที่คาดว่าหาย</label>
                         <input type="text" class="form-control" id="lfLocation" placeholder="เช่น หน้าเวทีกลาง, โซนเครื่องบิน">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label small fw-semibold">ชื่อผู้แจ้ง <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="lfReporterName" placeholder="ชื่อ - นามสกุล" required>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label small fw-semibold">เบอร์โทรติดต่อ <span class="text-danger">*</span></label>
                         <input type="tel" class="form-control" id="lfReporterPhone" placeholder="08xxxxxxxx" required>
                     </div>
                 </div>
                 <div class="mt-3 d-flex align-items-center gap-2">
                     <button type="submit" class="btn btn-primary px-4 fw-medium" id="submitLfBtn">
-                        <i class="bi bi-send-fill me-1"></i> ส่งข้อมูลแจ้ง
+                        <i class="bi bi-send-fill me-1"></i> ส่งข้อมูลแจ้งของหาย
                     </button>
                     <span class="small text-success fw-medium d-none" id="lfSuccessMsg"></span>
                 </div>
             </form>
-        </div>
-
-        <!-- กระดานรายการของหาย / พบของ -->
-        <div class="card main-card bg-white p-3 p-md-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-list-check text-primary me-2"></i>รายการของหายและของที่พบในงาน</h6>
-                <div class="d-flex gap-2">
-                    <select class="form-select form-select-sm" id="lfFilterType" style="width: auto;">
-                        <option value="all" selected>แสดงทั้งหมด</option>
-                        <option value="found">เฉพาะของที่พบ</option>
-                        <option value="lost">เฉพาะแจ้งของหาย</option>
-                    </select>
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="refreshLfBtn">
-                        <i class="bi bi-arrow-clockwise"></i> รีเฟรช
-                    </button>
-                </div>
-            </div>
-
-            <div class="input-group mb-3">
-                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                <input type="text" class="form-control" id="lfSearchInput" placeholder="ค้นหาสิ่งของ, สถานที่, ชื่อผู้แจ้ง...">
-            </div>
-
-            <div id="lfListContainer" class="row g-3">
-                <div class="col-12 text-center text-muted py-4">กำลังโหลดข้อมูล...</div>
-            </div>
         </div>
     </main>
 
@@ -190,7 +160,7 @@
             msgEl.classList.add('d-none');
 
             const payload = {
-                type: document.getElementById('lfType').value,
+                type: 'lost',
                 item_name: document.getElementById('lfItemName').value.trim(),
                 location: document.getElementById('lfLocation').value.trim(),
                 reporter_name: document.getElementById('lfReporterName').value.trim(),
@@ -209,21 +179,14 @@
                     }
                 }
                 document.getElementById('lostFoundForm').reset();
-                msgEl.textContent = 'บันทึกข้อมูลเรียบร้อยแล้ว';
+                msgEl.textContent = 'บันทึกข้อมูลแจ้งของหายเรียบร้อยแล้ว';
                 msgEl.classList.remove('d-none');
-                await loadLostAndFound();
             } catch (err) {
                 alert('เกิดข้อผิดพลาด: ' + err.message);
             } finally {
                 btn.disabled = false;
             }
         });
-
-        document.getElementById('lfFilterType').addEventListener('change', renderList);
-        document.getElementById('lfSearchInput').addEventListener('input', renderList);
-        document.getElementById('refreshLfBtn').addEventListener('click', loadLostAndFound);
-
-        loadLostAndFound();
     </script>
 </body>
 </html>
