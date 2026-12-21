@@ -814,17 +814,28 @@
                     return;
                 }
 
-                // หมุนสุ่มรายชื่อจากผู้มีสิทธิ์เป็นเวลา 5 วินาที
-                interval = setInterval(() => {
-                    const preview = candidates[Math.floor(Math.random() * candidates.length)];
-                    nameEl.textContent = preview.winner_name;
-                    codeEl.textContent = 'กำลังสุ่ม... ' + preview.epass_id;
-                    subEl.textContent = preview.sub_info;
-                }, 90);
+                // หมุนสุ่มรายชื่อจากผู้มีสิทธิ์เป็นเวลา 5 วินาที โดยค่อยๆ ช้าลงช่วงท้าย
+                const spinDuration = 5000;
+                const spinStart = Date.now();
+                await new Promise(resolve => {
+                    const step = () => {
+                        const preview = candidates[Math.floor(Math.random() * candidates.length)];
+                        nameEl.textContent = preview.winner_name;
+                        codeEl.textContent = 'กำลังสุ่ม... ' + preview.epass_id;
+                        subEl.textContent = preview.sub_info;
 
-                await new Promise(resolve => setTimeout(resolve, 5000));
-                clearInterval(interval);
-                interval = null;
+                        const elapsed = Date.now() - spinStart;
+                        if (elapsed >= spinDuration) {
+                            interval = null;
+                            resolve();
+                            return;
+                        }
+                        const progress = elapsed / spinDuration;
+                        const delay = Math.round(60 + Math.pow(progress, 2.2) * 320);
+                        interval = setTimeout(step, Math.min(delay, spinDuration - elapsed));
+                    };
+                    step();
+                });
 
                 const w = candidates[Math.floor(Math.random() * candidates.length)];
                 drawnWinnerIds.push(w.draw_id);
