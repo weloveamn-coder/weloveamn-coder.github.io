@@ -121,6 +121,9 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="reloadDbBtn">
                             <i class="bi bi-database-down me-1"></i>อัปเดตฐานข้อมูล
                         </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="clearCacheBtn" title="ล้างแคชรายชื่อในเครื่องแล้วโหลดใหม่">
+                            <i class="bi bi-trash3 me-1"></i>ล้างแคช
+                        </button>
                     </div>
                 </div>
 
@@ -128,8 +131,9 @@
                     <!-- ด้านซ้าย: กล้องสแกน -->
                     <div class="col-lg-7 d-flex flex-column justify-content-between pe-lg-4">
                         <div class="text-center">
-                            <div class="mb-3">
+                            <div class="mb-3 d-flex justify-content-center gap-2 flex-wrap">
                                 <button class="btn btn-success px-4" id="startCameraBtn"><i class="bi bi-camera-video me-1"></i> เปิดกล้องสแกน</button>
+                                <button class="btn btn-outline-primary px-3 d-none" id="switchCameraBtn"><i class="bi bi-arrow-repeat me-1"></i> สลับกล้อง</button>
                                 <button class="btn btn-secondary px-4 d-none" id="stopCameraBtn"><i class="bi bi-stop-circle me-1"></i> ปิดกล้อง</button>
                             </div>
                             <div id="qrReader" class="mb-3 w-100" style="max-width: 100%;"></div>
@@ -450,6 +454,30 @@
             }
         });
 
+        document.getElementById('clearCacheBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้าง...';
+            try {
+                localStorage.removeItem(LOCAL_DB_CACHE_KEY);
+                localStorage.removeItem('w5_last_walkin_sync');
+                lastWalkinSyncIso = '';
+                localAttendeeMap.clear();
+                updateLocalDbBadge();
+                await loadLocalAttendees();
+                await syncRecentWalkins();
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างและโหลดใหม่แล้ว';
+            } catch (e) {
+                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สำเร็จ';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        });
+
         document.getElementById('reloadDbBtn').addEventListener('click', async function () {
             const btn = this;
             const originalHtml = btn.innerHTML;
@@ -460,6 +488,30 @@
                 btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>อัปเดตแล้ว';
             } catch (e) {
                 btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>โหลดไม่สำเร็จ';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        });
+
+        document.getElementById('clearCacheBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้าง...';
+            try {
+                localStorage.removeItem(LOCAL_DB_CACHE_KEY);
+                localStorage.removeItem('w5_last_walkin_sync');
+                lastWalkinSyncIso = '';
+                localAttendeeMap.clear();
+                updateLocalDbBadge();
+                await loadLocalAttendees();
+                await syncRecentWalkins();
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างและโหลดใหม่แล้ว';
+            } catch (e) {
+                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สำเร็จ';
             } finally {
                 setTimeout(() => {
                     btn.innerHTML = originalHtml;
@@ -516,22 +568,33 @@
             }
         });
 
-        document.getElementById('startCameraBtn').addEventListener('click', () => {
+        let availableCameras = [];
+        let currentCameraIndex = 0;
+
+        async function startScannerWithCamera(cameraTarget) {
             html5QrScanner = new Html5Qrcode('qrReader', {
                 experimentalFeatures: { useBarCodeDetectorIfSupported: true }
             });
-            html5QrScanner.start(
-                { facingMode: 'environment' },
-                {
-                    fps: 15,
-                    qrbox: { width: 300, height: 300 },
-                    videoConstraints: {
+            const config = {
+                fps: 15,
+                qrbox: { width: 300, height: 300 },
+                videoConstraints: typeof cameraTarget === 'string'
+                    ? {
+                        deviceId: { exact: cameraTarget },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        advanced: [{ focusMode: 'continuous' }]
+                    }
+                    : {
                         facingMode: 'environment',
                         width: { ideal: 1280 },
                         height: { ideal: 720 },
                         advanced: [{ focusMode: 'continuous' }]
                     }
-                },
+            };
+            await html5QrScanner.start(
+                cameraTarget,
+                config,
                 async (decodedText) => {
                     if (isProcessingScan) return;
                     isProcessingScan = true;
@@ -546,10 +609,41 @@
                         } catch (e) {}
                     }, 1600);
                 }
-            ).then(() => {
-                document.getElementById('startCameraBtn').classList.add('d-none');
-                document.getElementById('stopCameraBtn').classList.remove('d-none');
-            }).catch(() => alert('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้องบนเบราว์เซอร์'));
+            );
+            document.getElementById('startCameraBtn').classList.add('d-none');
+            document.getElementById('stopCameraBtn').classList.remove('d-none');
+            if (availableCameras.length > 1) {
+                document.getElementById('switchCameraBtn').classList.remove('d-none');
+            }
+        }
+
+        document.getElementById('startCameraBtn').addEventListener('click', async () => {
+            try {
+                availableCameras = await Html5Qrcode.getCameras();
+            } catch (e) {
+                availableCameras = [];
+            }
+            const target = availableCameras.length > 0
+                ? availableCameras[currentCameraIndex % availableCameras.length].id
+                : { facingMode: 'environment' };
+            startScannerWithCamera(target).catch(() => alert('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้องบนเบราว์เซอร์'));
+        });
+
+        document.getElementById('switchCameraBtn').addEventListener('click', async () => {
+            if (availableCameras.length < 2 || !html5QrScanner) return;
+            const btn = document.getElementById('switchCameraBtn');
+            btn.disabled = true;
+            try {
+                await html5QrScanner.stop();
+                html5QrScanner.clear();
+                html5QrScanner = null;
+                currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+                await startScannerWithCamera(availableCameras[currentCameraIndex].id);
+            } catch (e) {
+                alert('ไม่สามารถสลับกล้องได้');
+            } finally {
+                btn.disabled = false;
+            }
         });
 
         document.getElementById('stopCameraBtn').addEventListener('click', () => {
@@ -559,6 +653,7 @@
                     html5QrScanner = null;
                     document.getElementById('startCameraBtn').classList.remove('d-none');
                     document.getElementById('stopCameraBtn').classList.add('d-none');
+                    document.getElementById('switchCameraBtn').classList.add('d-none');
                 });
             }
         });

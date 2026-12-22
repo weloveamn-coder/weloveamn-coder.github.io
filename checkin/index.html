@@ -122,6 +122,9 @@
                     <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="reloadDbBtn" style="font-size: 0.75rem;">
                         <i class="bi bi-database-down me-1"></i>อัปเดตฐานข้อมูล
                     </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" id="clearCacheBtn" style="font-size: 0.75rem;" title="ล้างแคชรายชื่อในเครื่องแล้วโหลดใหม่">
+                        <i class="bi bi-trash3 me-1"></i>ล้างแคช
+                    </button>
                 </div>
 
                 <div class="mb-3">
@@ -430,6 +433,30 @@
             }
         });
 
+        document.getElementById('clearCacheBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้าง...';
+            try {
+                localStorage.removeItem(LOCAL_DB_CACHE_KEY);
+                localStorage.removeItem('w5_last_walkin_sync');
+                lastWalkinSyncIso = '';
+                localAttendeeMap.clear();
+                updateLocalDbBadge();
+                await loadLocalAttendees();
+                await syncRecentWalkins();
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างและโหลดใหม่แล้ว';
+            } catch (e) {
+                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สำเร็จ';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        });
+
         document.getElementById('reloadDbBtn').addEventListener('click', async function () {
             const btn = this;
             const originalHtml = btn.innerHTML;
@@ -440,6 +467,30 @@
                 btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>อัปเดตแล้ว';
             } catch (e) {
                 btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>โหลดไม่สำเร็จ';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        });
+
+        document.getElementById('clearCacheBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้าง...';
+            try {
+                localStorage.removeItem(LOCAL_DB_CACHE_KEY);
+                localStorage.removeItem('w5_last_walkin_sync');
+                lastWalkinSyncIso = '';
+                localAttendeeMap.clear();
+                updateLocalDbBadge();
+                await loadLocalAttendees();
+                await syncRecentWalkins();
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างและโหลดใหม่แล้ว';
+            } catch (e) {
+                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สำเร็จ';
             } finally {
                 setTimeout(() => {
                     btn.innerHTML = originalHtml;
