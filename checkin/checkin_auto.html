@@ -290,10 +290,53 @@
             }
         }
 
+        const WALKIN_SYNC_INTERVAL_MS = 45000;
+        let walkinSyncTimer = null;
+        let lastWalkinSyncIso = localStorage.getItem('w5_last_walkin_sync') || '';
+        let isSyncingWalkins = false;
+
+        async function syncRecentWalkins() {
+            if (!authToken || !navigator.onLine || isSyncingWalkins) return;
+            isSyncingWalkins = true;
+            try {
+                const res = await callGasApi({
+                    action: 'get_recent_walkins',
+                    token: authToken,
+                    since: lastWalkinSyncIso
+                });
+                if (res && res.status === 'success' && Array.isArray(res.records)) {
+                    let added = 0;
+                    for (const r of res.records) {
+                        const id = String(r && r.epass_id ? r.epass_id : '').trim().toUpperCase();
+                        if (!id) continue;
+                        if (!localAttendeeMap.has(id)) {
+                            localAttendeeMap.set(id, r);
+                            added++;
+                        }
+                    }
+                    if (added > 0) {
+                        persistLocalCache();
+                        updateLocalDbBadge();
+                    }
+                    if (res.server_time) {
+                        lastWalkinSyncIso = res.server_time;
+                        localStorage.setItem('w5_last_walkin_sync', lastWalkinSyncIso);
+                    }
+                }
+            } catch (e) {
+                // ข้ามหากเครือข่ายมีปัญหา แล้วลองใหม่รอบถัดไป
+            } finally {
+                isSyncingWalkins = false;
+            }
+        }
+
         function startBatchSyncLoop() {
             persistPendingQueue();
             if (batchSyncTimer) clearInterval(batchSyncTimer);
             batchSyncTimer = setInterval(flushSyncQueue, BATCH_SYNC_INTERVAL_MS);
+            if (walkinSyncTimer) clearInterval(walkinSyncTimer);
+            walkinSyncTimer = setInterval(syncRecentWalkins, WALKIN_SYNC_INTERVAL_MS);
+            syncRecentWalkins();
         }
 
         const stationInput = document.getElementById('stationInput');
