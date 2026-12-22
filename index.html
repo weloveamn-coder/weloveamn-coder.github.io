@@ -298,6 +298,11 @@
     <!-- Main Form Container -->
     <main class="container pb-5 px-3" style="max-width: 760px;">
         <div class="card form-card p-3 p-md-4">
+            <div id="regClosedBanner" class="alert alert-warning d-none text-center py-4 mb-0" role="alert">
+                <i class="bi bi-exclamation-octagon-fill fs-1 d-block mb-2 text-warning"></i>
+                <h5 class="fw-bold mb-1" id="regClosedTitle">ปิดรับลงทะเบียนชั่วคราว</h5>
+                <p class="mb-0 text-muted small">ขออภัยในความไม่สะดวก กรุณาติดต่อเจ้าหน้าที่หน้างาน</p>
+            </div>
             <form id="registrationForm" novalidate>
                 <!-- แจ้งเตือนเฉพาะภาษาเมียนมา: ให้กรอกข้อมูลเป็นภาษาอังกฤษหรือไทยเท่านั้น -->
                 <div id="myanmarInputNotice" class="alert alert-warning d-none mb-4 small" role="alert">
@@ -1638,6 +1643,14 @@
                     const res = await window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, payload);
 
                     if (res.status !== 'success') {
+                        if (res.status === 'closed') {
+                            const banner = document.getElementById('regClosedBanner');
+                            const titleEl = document.getElementById('regClosedTitle');
+                            const formEl = document.getElementById('registrationForm');
+                            if (titleEl) titleEl.textContent = res.message || 'ปิดรับลงทะเบียนชั่วคราว';
+                            if (banner) banner.classList.remove('d-none');
+                            if (formEl) formEl.classList.add('d-none');
+                        }
                         alert(res.message || t('errRegister'));
                         return;
                     }
@@ -1698,6 +1711,24 @@
             // ตั้งค่าภาษาเริ่มต้น
             applyLanguage(currentLang);
         });
+        // ตรวจสอบสถานะเปิด-ปิดการลงทะเบียนตอนเปิดหน้า
+        (async function checkRegistrationStatusOnLoad() {
+            try {
+                const res = await window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, {
+                    action: 'getRegistrationStatus'
+                });
+                if (res && res.status === 'success' && res.reg_status && res.reg_status !== 'open') {
+                    const banner = document.getElementById('regClosedBanner');
+                    const titleEl = document.getElementById('regClosedTitle');
+                    const formEl = document.getElementById('registrationForm');
+                    if (titleEl) titleEl.textContent = res.message || 'ปิดรับลงทะเบียนชั่วคราว';
+                    if (banner) banner.classList.remove('d-none');
+                    if (formEl) formEl.classList.add('d-none');
+                }
+            } catch (e) {
+                // หากเช็กไม่สำเร็จ ให้เปิดฟอร์มไว้ตามปกติ (GAS จะเช็กซ้ำตอนกดส่ง)
+            }
+        })();
     </script>
 </body>
 </html>

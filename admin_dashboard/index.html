@@ -102,6 +102,28 @@
         </nav>
 
         <div class="container-fluid px-3 px-md-4 pb-5">
+            <!-- ควบคุมสถานะเปิด-ปิดการลงทะเบียน -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-toggles text-primary fs-5"></i>
+                        <span class="fw-bold small">สถานะการลงทะเบียน:</span>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <select class="form-select form-select-sm" id="regStatusSelect" style="width: auto;">
+                            <option value="open">เปิดรับลงทะเบียน</option>
+                            <option value="not_open">ยังไม่เปิดรับลงทะเบียน</option>
+                            <option value="paused">ปิดรับลงทะเบียนชั่วคราว</option>
+                            <option value="closed">ปิดรับลงทะเบียน</option>
+                        </select>
+                        <input type="text" class="form-control form-control-sm" id="regStatusMessageInput" placeholder="ข้อความแจ้งเตือน (ไม่บังคับ)" style="width: 240px;">
+                        <button type="button" class="btn btn-sm btn-primary" id="saveRegStatusBtn">
+                            <i class="bi bi-check-lg me-1"></i>บันทึกสถานะ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- ลิงก์ไปยังหน้าต่างๆ -->
             <div class="mb-4">
                 <h6 class="fw-bold text-secondary mb-3">
@@ -588,6 +610,45 @@
         sessionStorage.setItem('w5_home_url', './index.html');
         document.getElementById('refreshDataBtn').addEventListener('click', loadDashboard);
         initAdminAuth(loadDashboard);
+        document.getElementById('saveRegStatusBtn').addEventListener('click', async function () {
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            const regStatus = document.getElementById('regStatusSelect').value;
+            const message = document.getElementById('regStatusMessageInput').value.trim();
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+            try {
+                const res = await window.Wing5Admin.callGasApi({
+                    action: 'setRegistrationStatus',
+                    token: window.Wing5Admin.getAuthToken(),
+                    reg_status: regStatus,
+                    message: message
+                });
+                if (res && res.status === 'success') {
+                    document.getElementById('regStatusMessageInput').value = res.message || '';
+                    btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>บันทึกแล้ว';
+                } else {
+                    alert((res && res.message) || 'ไม่สามารถบันทึกสถานะได้');
+                }
+            } catch (e) {
+                alert('เกิดข้อผิดพลาดในการบันทึกสถานะ');
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        });
+
+        (async function loadRegStatusForAdmin() {
+            try {
+                const res = await window.Wing5Admin.callGasApi({ action: 'getRegistrationStatus' });
+                if (res && res.status === 'success') {
+                    if (res.reg_status) document.getElementById('regStatusSelect').value = res.reg_status;
+                    if (res.message) document.getElementById('regStatusMessageInput').value = res.message;
+                }
+            } catch (e) {}
+        })();
     </script>
 </body>
 </html>
