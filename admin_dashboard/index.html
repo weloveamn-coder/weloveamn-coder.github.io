@@ -108,18 +108,13 @@
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-toggles text-primary fs-5"></i>
                         <span class="fw-bold small">สถานะการลงทะเบียน:</span>
+                        <div class="form-check form-switch mb-0 ms-2 d-flex align-items-center gap-2">
+                            <input class="form-check-input" type="checkbox" role="switch" id="regStatusSwitch" checked style="cursor: pointer; width: 2.5em; height: 1.25em;">
+                            <label class="form-check-label fw-bold small text-success" for="regStatusSwitch" id="regStatusLabel" style="cursor: pointer;">เปิดให้ลงทะเบียนปกติ</label>
+                        </div>
                     </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <select class="form-select form-select-sm" id="regStatusSelect" style="width: auto;">
-                            <option value="open">เปิดรับลงทะเบียน</option>
-                            <option value="not_open">ยังไม่เปิดรับลงทะเบียน</option>
-                            <option value="paused">ปิดรับลงทะเบียนชั่วคราว</option>
-                            <option value="closed">ปิดรับลงทะเบียน</option>
-                        </select>
-                        <input type="text" class="form-control form-control-sm" id="regStatusMessageInput" placeholder="ข้อความแจ้งเตือน (ไม่บังคับ)" style="width: 240px;">
-                        <button type="button" class="btn btn-sm btn-primary" id="saveRegStatusBtn">
-                            <i class="bi bi-check-lg me-1"></i>บันทึกสถานะ
-                        </button>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" class="form-control form-control-sm" id="regStatusMessageInput" placeholder="ข้อความแจ้งเตือนเมื่อปิด (ไม่บังคับ)" style="width: 240px;">
                     </div>
                 </div>
             </div>
@@ -610,13 +605,27 @@
         sessionStorage.setItem('w5_home_url', './index.html');
         document.getElementById('refreshDataBtn').addEventListener('click', loadDashboard);
         initAdminAuth(loadDashboard);
-        document.getElementById('saveRegStatusBtn').addEventListener('click', async function () {
-            const btn = this;
-            const originalHtml = btn.innerHTML;
-            const regStatus = document.getElementById('regStatusSelect').value;
-            const message = document.getElementById('regStatusMessageInput').value.trim();
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+        function updateRegStatusUI(isOpen) {
+            const sw = document.getElementById('regStatusSwitch');
+            const lbl = document.getElementById('regStatusLabel');
+            if (sw) sw.checked = isOpen;
+            if (lbl) {
+                lbl.textContent = isOpen ? 'เปิดให้ลงทะเบียนปกติ' : 'ปิดรับลงทะเบียนชั่วคราว';
+                lbl.className = isOpen
+                    ? 'form-check-label fw-bold small text-success'
+                    : 'form-check-label fw-bold small text-danger';
+            }
+        }
+
+        document.getElementById('regStatusSwitch').addEventListener('change', async function () {
+            const sw = this;
+            const isOpen = sw.checked;
+            const regStatus = isOpen ? 'open' : 'paused';
+            const customMsg = document.getElementById('regStatusMessageInput').value.trim();
+            const message = isOpen ? 'เปิดให้ลงทะเบียนปกติ' : (customMsg || 'ปิดรับลงทะเบียนชั่วคราว');
+
+            sw.disabled = true;
+            updateRegStatusUI(isOpen);
             try {
                 const res = await window.Wing5Admin.callGasApi({
                     action: 'setRegistrationStatus',
@@ -624,19 +633,15 @@
                     reg_status: regStatus,
                     message: message
                 });
-                if (res && res.status === 'success') {
-                    document.getElementById('regStatusMessageInput').value = res.message || '';
-                    btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>บันทึกแล้ว';
-                } else {
+                if (!res || res.status !== 'success') {
+                    updateRegStatusUI(!isOpen);
                     alert((res && res.message) || 'ไม่สามารถบันทึกสถานะได้');
                 }
             } catch (e) {
+                updateRegStatusUI(!isOpen);
                 alert('เกิดข้อผิดพลาดในการบันทึกสถานะ');
             } finally {
-                setTimeout(() => {
-                    btn.innerHTML = originalHtml;
-                    btn.disabled = false;
-                }, 1500);
+                sw.disabled = false;
             }
         });
 
@@ -644,8 +649,11 @@
             try {
                 const res = await window.Wing5Admin.callGasApi({ action: 'getRegistrationStatus' });
                 if (res && res.status === 'success') {
-                    if (res.reg_status) document.getElementById('regStatusSelect').value = res.reg_status;
-                    if (res.message) document.getElementById('regStatusMessageInput').value = res.message;
+                    const isOpen = res.reg_status === 'open';
+                    updateRegStatusUI(isOpen);
+                    if (!isOpen && res.message) {
+                        document.getElementById('regStatusMessageInput').value = res.message;
+                    }
                 }
             } catch (e) {}
         })();
