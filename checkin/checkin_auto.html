@@ -39,7 +39,7 @@
         }
         #qrReader {
             width: 100%;
-            max-width: 420px;
+            max-width: 100%;
             margin: 0 auto;
             border-radius: 12px;
             overflow: hidden;
@@ -126,7 +126,7 @@
 
                 <div class="row g-4 align-items-stretch" style="min-height: 68vh;">
                     <!-- ด้านซ้าย: กล้องสแกน -->
-                    <div class="col-lg-5 d-flex flex-column justify-content-between pe-lg-4">
+                    <div class="col-lg-7 d-flex flex-column justify-content-between pe-lg-4">
                         <div class="text-center">
                             <div class="mb-3">
                                 <button class="btn btn-success px-4" id="startCameraBtn"><i class="bi bi-camera-video me-1"></i> เปิดกล้องสแกน</button>
@@ -147,15 +147,15 @@
                     </div>
 
                     <!-- ด้านขวา: ข้อมูลการเช็คอิน -->
-                    <div class="col-lg-7 d-flex flex-column">
-                        <h6 class="fw-bold text-secondary mb-3">
+                    <div class="col-lg-5 d-flex flex-column">
+                        <h6 class="fw-bold text-secondary mb-2">
                             <i class="bi bi-person-vcard-fill text-primary me-1"></i> ผลการตรวจสอบและข้อมูลการเช็กอิน
                         </h6>
                         <div id="scanResultCard" class="text-start flex-grow-1" style="display: block;">
-                            <div class="h-100 d-flex flex-column justify-content-center align-items-center text-muted border border-dashed rounded-4 p-5 bg-light bg-opacity-50" style="min-height: 360px;">
-                                <i class="bi bi-qr-code-scan mb-3 opacity-50" style="font-size: 3.5rem;"></i>
-                                <div class="fs-5 fw-medium">พร้อมรับการสแกน E-Pass</div>
-                                <div class="small">เปิดกล้องด้านซ้าย หรือยิงเครื่องสแกน USB เพื่อแสดงข้อมูลผู้ร่วมงานที่นี่</div>
+                            <div class="h-100 d-flex flex-column justify-content-center align-items-center text-muted border border-dashed rounded-4 p-4 bg-light bg-opacity-50" style="min-height: 260px;">
+                                <i class="bi bi-qr-code-scan mb-2 opacity-50" style="font-size: 2.5rem;"></i>
+                                <div class="fs-6 fw-medium">พร้อมรับการสแกน E-Pass</div>
+                                <div class="small text-center">เปิดกล้องด้านซ้าย หรือยิงเครื่องสแกน USB เพื่อแสดงข้อมูลผู้ร่วมงานที่นี่</div>
                             </div>
                         </div>
                     </div>
