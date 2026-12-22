@@ -157,7 +157,7 @@
         let authToken = sessionStorage.getItem('w5_admin_token') || '';
         let stopRequested = false;
 
-        async function callGasApiWithBusyRetry(payload, maxRetries = 3) {
+        async function callGasApiWithBusyRetry(payload, maxRetries = 5) {
             let lastErr = null;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 try {

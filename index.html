@@ -1640,7 +1640,26 @@
                 submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${escapeHtml(t('submittingBtn'))}`;
 
                 try {
-                    const res = await window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, payload);
+                    let res = null;
+                    const maxRetries = 5;
+                    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                        try {
+                            res = await window.Wing5Api.postEncrypted(GAS_SCRIPT_URL, GAS_API_SECRET, payload);
+                            const isBusy = res && typeof res.message === 'string' && res.message.includes('หนาแน่น');
+                            if (isBusy && attempt < maxRetries) {
+                                submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>ระบบกำลังจัดคิวลงทะเบียน กรุณารอสักครู่และอย่าปิดหน้านี้... (${attempt + 1}/${maxRetries})`;
+                                const waitMs = Math.floor(Math.random() * Math.min(1200 * Math.pow(2, attempt + 1), 15000));
+                                await new Promise(r => setTimeout(r, waitMs));
+                                continue;
+                            }
+                            break;
+                        } catch (reqErr) {
+                            if (attempt >= maxRetries) throw reqErr;
+                            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>ระบบกำลังจัดคิวลงทะเบียน กรุณารอสักครู่และอย่าปิดหน้านี้... (${attempt + 1}/${maxRetries})`;
+                            const waitMs = Math.floor(Math.random() * Math.min(1200 * Math.pow(2, attempt + 1), 15000));
+                            await new Promise(r => setTimeout(r, waitMs));
+                        }
+                    }
 
                     if (res.status !== 'success') {
                         if (res.status === 'closed') {
