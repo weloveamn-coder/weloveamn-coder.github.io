@@ -239,11 +239,11 @@
                     <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-semibold" data-i18n="freeBadge">
                         เข้าชมฟรี!
                     </span>
-                    <a href="./dashboard/" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <a id="findPassBtn" href="./dashboard/" class="btn btn-sm btn-outline-light rounded-pill px-3">
                         <i class="bi bi-qr-code-scan me-1"></i>
                         <span data-i18n="findPassLink">ค้นหาบัตร E-Pass ที่ลงทะเบียนไว้</span>
                     </a>
-                    <a href="./lost_found/index.html" class="btn btn-sm btn-outline-warning rounded-pill px-3">
+                    <a id="lostFoundBtn" href="./lost_found/index.html" class="btn btn-sm btn-outline-warning rounded-pill px-3">
                         <i class="bi bi-bag-heart me-1"></i>
                         <span>แจ้งของหาย</span>
                     </a>
@@ -1669,6 +1669,7 @@
                             if (titleEl) titleEl.textContent = res.message || 'ปิดรับลงทะเบียนชั่วคราว';
                             if (banner) banner.classList.remove('d-none');
                             if (formEl) formEl.classList.add('d-none');
+                            disablePublicNavLinks();
                         }
                         alert(res.message || t('errRegister'));
                         return;
@@ -1743,10 +1744,23 @@
                     if (titleEl) titleEl.textContent = res.message || 'ปิดรับลงทะเบียนชั่วคราว';
                     if (banner) banner.classList.remove('d-none');
                     if (formEl) formEl.classList.add('d-none');
+                    disablePublicNavLinks();
                 }
             } catch (e) {
                 // หากเช็กไม่สำเร็จ ให้เปิดฟอร์มไว้ตามปกติ (GAS จะเช็กซ้ำตอนกดส่ง)
             }
+        function disablePublicNavLinks() {
+            ['findPassBtn', 'lostFoundBtn'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.add('disabled');
+                el.setAttribute('aria-disabled', 'true');
+                el.removeAttribute('href');
+                el.style.pointerEvents = 'none';
+                el.style.opacity = '0.5';
+            });
+        }
+
         })();
     </script>
 </body>
