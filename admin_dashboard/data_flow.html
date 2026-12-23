@@ -290,7 +290,7 @@
                     <span class="step-badge badge-2">2. เว็บแอป → Sheet</span>
                     <h6 class="fw-bold mb-2">ผู้ร่วมงาน / จนท. → Sheet</h6>
                     <p class="small text-secondary mb-0">
-                        หน้าลงทะเบียน (<code>index.html</code>), จุดสแกน QR (<code>checkin/</code>) และหน้าแจ้งของหาย (<code>lost_found/</code>) ยิงข้อมูลลงทะเบียน ผลสแกนแบบ Batch และแจ้งของหายตรงไปยัง Google Apps Script ผ่าน <strong>HTTPS POST</strong>
+                        หน้าลงทะเบียน (<code>index.html</code>) สร้าง <strong>QR เข้ารหัส AES-GCM (<code>W5QR1:</code>)</strong> ฝังข้อมูลผู้ร่วมงานในตัว, จุดสแกน (<code>checkin/</code>) และแจ้งของหาย (<code>lost_found/</code>) ส่งผลสแกนแบบ Batch ตรงไปยัง GAS ผ่าน <strong>HTTPS POST</strong>
                     </p>
                 </div>
             </div>
@@ -299,7 +299,7 @@
                     <span class="step-badge badge-3">3. Git / Sheet → หน้างาน</span>
                     <h6 class="fw-bold mb-2">GitHub Pages &amp; Sheet → หน้างาน</h6>
                     <p class="small text-secondary mb-0">
-                        ระบบเช็กอินโหลดรายชื่อแบบ <strong>เข้ารหัส 2 ชั้น (HTTPS + AES-256-GCM)</strong> มาถอดรหัสในเครื่องเพื่อสแกนแบบ Local-First ส่วนหน้าแดชบอร์ด (<code>dashboard/</code>) ดึงสถิติสดผ่าน <strong>HTTPS GET</strong>
+                        ระบบเช็กอินโหลดรายชื่อ <strong>AES-256-GCM</strong> มาถอดรหัสในเครื่องเพื่อสแกนแบบ Local-First (0 วินาที) หากเป็น Walk-in ที่ยังไม่เข้า JSON จะถอดรหัสข้อมูลจาก <strong>QR <code>W5QR1:</code></strong> เช็กอินทันทีโดยไม่ต้องถาม Sheet
                     </p>
                 </div>
             </div>
