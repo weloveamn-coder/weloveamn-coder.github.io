@@ -749,6 +749,8 @@
             }
         }
 
+        const recentCheckinAt = new Map();
+
         async function processScan(rawEpassId) {
             const epassId = String(rawEpassId || '').trim().toUpperCase();
             const station = stationInput.value.trim() || 'จุดคัดกรองเข้างาน';
@@ -759,9 +761,15 @@
             const localRecord = localAttendeeMap.get(epassId);
             if (localRecord) {
                 if (checkedInSet.has(epassId) || localRecord.checked_in) {
+                    const lastAt = recentCheckinAt.get(epassId);
+                    if (lastAt && (Date.now() - lastAt) <= 10000) {
+                        renderScanSuccess(localRecord, 'เช็คอินสำเร็จ (สแกนต่อเนื่องภายใน 10 วินาที)');
+                        return;
+                    }
                     renderScanDuplicate(localRecord, 'E-Pass นี้ได้ทำการสแกนเข้างานไปแล้ว');
                     return;
                 }
+                recentCheckinAt.set(epassId, Date.now());
                 recordLocalCheckin(epassId, localRecord, station);
                 renderScanSuccess(localRecord, 'เช็คอินสำเร็จ (Local-First 0 วินาที)');
                 return;
