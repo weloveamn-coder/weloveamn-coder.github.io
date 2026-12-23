@@ -37,17 +37,67 @@
         return parts.length > 0 ? parts.join(' • ') : '-';
     }
 
-    function renderQrCode(containerEl, epassId, size) {
+    const QR_CRYPTO_SECRET = 'Wing5-70th-EPass-QR-2026';
+    const QR_ENC_PREFIX = 'W5QR1:';
+
+    function bytesToBase64Url(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    async function getQrAesKey() {
+        const enc = new TextEncoder();
+        const hash = await global.crypto.subtle.digest('SHA-256', enc.encode(QR_CRYPTO_SECRET));
+        return global.crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt']);
+    }
+
+    async function buildQrPayload(epassOrData) {
+        if (epassOrData && typeof epassOrData === 'object') {
+            const id = String(epassOrData.epass_id || epassOrData.id || '').trim().toUpperCase();
+            const summary = epassOrData.summary || epassOrData;
+            const json = JSON.stringify({
+                v: 1,
+                id: id,
+                n: String(summary.parent_name || summary.n || '').trim(),
+                p: String(summary.phone || summary.p || '').trim(),
+                a: Number(summary.total_adults ?? summary.a ?? 1) || 1,
+                c: Number(summary.children_count ?? summary.c ?? 0) || 0
+            });
+            try {
+                if (global.crypto && global.crypto.subtle) {
+                    const key = await getQrAesKey();
+                    const iv = global.crypto.getRandomValues(new Uint8Array(12));
+                    const cipher = await global.crypto.subtle.encrypt(
+                        { name: 'AES-GCM', iv: iv },
+                        key,
+                        new TextEncoder().encode(json)
+                    );
+                    const combined = new Uint8Array(iv.length + cipher.byteLength);
+                    combined.set(iv, 0);
+                    combined.set(new Uint8Array(cipher), iv.length);
+                    return QR_ENC_PREFIX + bytesToBase64Url(combined);
+                }
+            } catch (_) {
+                // Fallback to plain JSON if WebCrypto is unavailable
+            }
+            return json;
+        }
+        return String(epassOrData || '');
+    }
+
+    async function renderQrCode(containerEl, epassOrData, size) {
         if (!containerEl || typeof global.QRCode !== 'function') return;
         const qrSize = size || 180;
+        const payload = await buildQrPayload(epassOrData);
         containerEl.innerHTML = '';
         new global.QRCode(containerEl, {
-            text: String(epassId || ''),
+            text: payload,
             width: qrSize,
             height: qrSize,
             colorDark: '#0a2540',
             colorLight: '#ffffff',
-            correctLevel: global.QRCode.CorrectLevel.H
+            correctLevel: global.QRCode.CorrectLevel.M
         });
     }
 

@@ -700,14 +700,25 @@
             }
         });
 
+        function getSourceBadgeHtml(r, message) {
+            if (r && r._fromQr) {
+                return '<span class="badge bg-warning text-dark ms-1">Walk-in (QR หน้างาน)</span>';
+            }
+            if (String(message || '').includes('เซิร์ฟเวอร์')) {
+                return '<span class="badge bg-info text-dark ms-1">Walk-in (จากเซิร์ฟเวอร์)</span>';
+            }
+            return '<span class="badge bg-primary ms-1">ลงทะเบียนล่วงหน้า</span>';
+        }
+
         function renderScanSuccess(r, message) {
             const resultCard = document.getElementById('scanResultCard');
             playBeep(true);
             sessionSuccessCount++;
             document.getElementById('localScanCount').textContent = sessionSuccessCount.toLocaleString();
+            const sourceBadge = getSourceBadgeHtml(r, message);
             resultCard.innerHTML = `
                 <div class="alert alert-success border-success">
-                    <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> ${escapeHtml(message)}</h6>
+                    <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> ${escapeHtml(message)} ${sourceBadge}</h6>
                     <div class="small">
                         <div><strong>รหัส:</strong> ${escapeHtml(r.epass_id)} | <strong>ผู้ปกครอง:</strong> ${escapeHtml(r.parent_name)}</div>
                         <div><strong>สัญชาติ:</strong> ${escapeHtml(r.nationality)} | <strong>ยานพาหนะ:</strong> ${escapeHtml(window.Wing5EPass ? window.Wing5EPass.formatVehicle(r) : (r.vehicle || '-'))}</div>
@@ -751,11 +762,74 @@
 
         const recentCheckinAt = new Map();
 
+        const QR_CRYPTO_SECRET = 'Wing5-70th-EPass-QR-2026';
+        const QR_ENC_PREFIX = 'W5QR1:';
+
+        function base64UrlToBytes(str) {
+            const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes;
+        }
+
+        async function decryptQrPayload(token) {
+            const raw = base64UrlToBytes(token.slice(QR_ENC_PREFIX.length));
+            if (raw.length < 13) throw new Error('Invalid QR payload');
+            const iv = raw.slice(0, 12);
+            const cipher = raw.slice(12);
+            const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(QR_CRYPTO_SECRET));
+            const key = await crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['decrypt']);
+            const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+            return new TextDecoder().decode(plain);
+        }
+
+        async function parseScannedQrPayload(rawText) {
+            let trimmed = String(rawText || '').trim();
+            if (trimmed.startsWith(QR_ENC_PREFIX)) {
+                try {
+                    trimmed = await decryptQrPayload(trimmed);
+                } catch (_) {
+                    return { epassId: '', qrRecord: null, invalidEncrypted: true };
+                }
+            }
+            if (trimmed.startsWith('{')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (parsed && parsed.id) {
+                        const epassId = String(parsed.id).trim().toUpperCase();
+                        return {
+                            epassId,
+                            qrRecord: {
+                                epass_id: epassId,
+                                parent_name: String(parsed.n || 'ผู้ลงทะเบียนหน้างาน').trim(),
+                                phone: String(parsed.p || '').trim(),
+                                total_adults: Number(parsed.a) || 1,
+                                children_count: Number(parsed.c) || 0,
+                                checked_in: false,
+                                _fromQr: true
+                            },
+                            invalidEncrypted: false
+                        };
+                    }
+                } catch (_) {
+                    // Fallback to plain epassId string
+                }
+            }
+            return { epassId: trimmed.toUpperCase(), qrRecord: null, invalidEncrypted: false };
+        }
+
         async function processScan(rawEpassId) {
-            const epassId = String(rawEpassId || '').trim().toUpperCase();
+            const { epassId, qrRecord, invalidEncrypted } = await parseScannedQrPayload(rawEpassId);
             const station = stationInput.value.trim() || 'จุดคัดกรองเข้างาน';
             const resultCard = document.getElementById('scanResultCard');
             resultCard.style.display = 'block';
+
+            if (invalidEncrypted || !epassId) {
+                playBeep(false);
+                resultCard.innerHTML = '<div class="alert alert-danger">QR Code ไม่ถูกต้องหรือถูกปลอมแปลง</div>';
+                return;
+            }
 
             // 1. ค้นหาใน localAttendeeMap (จากไฟล์ Static JSON) ก่อน -> 0 วินาที
             const localRecord = localAttendeeMap.get(epassId);
@@ -772,6 +846,26 @@
                 recentCheckinAt.set(epassId, Date.now());
                 recordLocalCheckin(epassId, localRecord, station);
                 renderScanSuccess(localRecord, 'เช็คอินสำเร็จ (Local-First 0 วินาที)');
+                return;
+            }
+
+            // 1.5 ถ้าไม่เจอใน JSON แต่ QR มีข้อมูลฝังมาด้วย (Walk-in หน้างาน) -> ใช้ข้อมูลจาก QR ทันที ไม่ต้องยิง Google Sheet
+            if (qrRecord) {
+                localAttendeeMap.set(epassId, qrRecord);
+                persistLocalCache();
+                updateLocalDbBadge();
+                if (checkedInSet.has(epassId)) {
+                    const lastAt = recentCheckinAt.get(epassId);
+                    if (lastAt && (Date.now() - lastAt) <= 10000) {
+                        renderScanSuccess(qrRecord, 'เช็คอินสำเร็จ (สแกนต่อเนื่องภายใน 10 วินาที)');
+                        return;
+                    }
+                    renderScanDuplicate(qrRecord, 'E-Pass นี้ได้ทำการสแกนเข้างานไปแล้ว');
+                    return;
+                }
+                recentCheckinAt.set(epassId, Date.now());
+                recordLocalCheckin(epassId, qrRecord, station);
+                renderScanSuccess(qrRecord, 'เช็คอินสำเร็จ (ข้อมูลจาก QR หน้างาน 0 วินาที)');
                 return;
             }
 

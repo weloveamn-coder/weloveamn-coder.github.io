@@ -1718,7 +1718,7 @@
                 document.getElementById('summaryChildren').textContent = res.summary.children_text || '-';
 
                 const qrContainer = document.getElementById('qrcodeBox');
-                window.Wing5EPass.renderQrCode(qrContainer, res.epass_id, 180);
+                window.Wing5EPass.renderQrCode(qrContainer, res, 180);
 
                 ticketModal.show();
             }
