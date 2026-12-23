@@ -433,30 +433,6 @@
             }
         });
 
-        document.getElementById('clearCacheBtn').addEventListener('click', async function () {
-            const btn = this;
-            const originalHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้าง...';
-            try {
-                localStorage.removeItem(LOCAL_DB_CACHE_KEY);
-                localStorage.removeItem('w5_last_walkin_sync');
-                lastWalkinSyncIso = '';
-                localAttendeeMap.clear();
-                updateLocalDbBadge();
-                await loadLocalAttendees();
-                await syncRecentWalkins();
-                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างและโหลดใหม่แล้ว';
-            } catch (e) {
-                btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สำเร็จ';
-            } finally {
-                setTimeout(() => {
-                    btn.innerHTML = originalHtml;
-                    btn.disabled = false;
-                }, 1500);
-            }
-        });
-
         document.getElementById('reloadDbBtn').addEventListener('click', async function () {
             const btn = this;
             const originalHtml = btn.innerHTML;
@@ -486,9 +462,7 @@
                 lastWalkinSyncIso = '';
                 localAttendeeMap.clear();
                 updateLocalDbBadge();
-                await loadLocalAttendees();
-                await syncRecentWalkins();
-                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างและโหลดใหม่แล้ว';
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>ล้างแคชแล้ว';
             } catch (e) {
                 btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สำเร็จ';
             } finally {
