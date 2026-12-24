@@ -428,7 +428,7 @@
                 container.appendChild(card);
 
                 const qrBoxEl = document.getElementById(qrBoxId);
-                window.Wing5EPass.renderQrCode(qrBoxEl, ticket.epass_id, 180);
+                window.Wing5EPass.renderQrCode(qrBoxEl, ticket, 180);
 
                 card.querySelector('.download-epass-btn').addEventListener('click', () => {
                     window.Wing5EPass.downloadTicketPng(ticket, qrBoxEl);
