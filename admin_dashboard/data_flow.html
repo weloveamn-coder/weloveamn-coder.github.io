@@ -254,7 +254,7 @@
                         <text x="910" y="206" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">หน้างาน / ผู้ร่วมงาน</text>
                         <text x="910" y="235" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">เบราว์เซอร์หน้างาน</text>
                         <text x="910" y="254" text-anchor="middle" font-size="11.5" fill="#d97706">🔑 ถอดรหัสในเครื่อง</text>
-                        <text x="910" y="272" text-anchor="middle" font-size="11" fill="#64748b">index / checkin / dashboard / lost_found</text>
+                        <text x="910" y="272" text-anchor="middle" font-size="11" fill="#64748b">register/ (4-Step) / checkin / dashboard / lost_found</text>
                     </g>
 
                     <!-- กล่อง Node 5: Admin Control Panel -->
@@ -290,7 +290,7 @@
                     <span class="step-badge badge-2">2. เว็บแอป → Sheet</span>
                     <h6 class="fw-bold mb-2">ผู้ร่วมงาน / จนท. → Sheet</h6>
                     <p class="small text-secondary mb-0">
-                        หน้าลงทะเบียน (<code>index.html</code>) สร้าง <strong>QR เข้ารหัส AES-GCM (<code>W5QR1:</code>)</strong> ฝังข้อมูลผู้ร่วมงานในตัว, จุดสแกน (<code>checkin/</code>) และแจ้งของหาย (<code>lost_found/</code>) ส่งผลสแกนแบบ Batch ตรงไปยัง GAS ผ่าน <strong>HTTPS POST</strong>
+                        หน้าลงทะเบียน (<code>register/index.html</code> แบบ 4-Step Wizard) เข้าผ่าน <strong>LINE OA Rich Menu</strong> สร้าง <strong>QR เข้ารหัส AES-GCM (<code>W5QR1:</code>)</strong> ฝังข้อมูลผู้ร่วมงานในตัว, ค้นหา E-Pass (<code>dashboard/</code>), จุดสแกน (<code>checkin/</code>) และแจ้งของหาย (<code>lost_found/</code>) ส่งข้อมูลตรงไปยัง GAS ผ่าน <strong>HTTPS POST</strong>
                     </p>
                 </div>
             </div>
