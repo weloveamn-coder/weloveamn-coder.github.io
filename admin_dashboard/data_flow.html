@@ -281,7 +281,7 @@
                     <span class="step-badge badge-1">1. Sheet → Git</span>
                     <h6 class="fw-bold mb-2">Google Sheets → GitHub</h6>
                     <p class="small text-secondary mb-0">
-                        <strong>GitHub Actions</strong> (<code>sync-attendees.yml</code>) ดึงรายชื่อจาก GAS ผ่าน <strong>HTTPS</strong> ทุก 5 นาที จากนั้น <code>build-attendees.mjs</code> ย่อขนาดและเข้ารหัส <strong>AES-256-GCM</strong> ก่อนอัปขึ้น GitHub Pages เป็นไฟล์ <code>data/attendees.json</code>
+                        <strong>GitHub Actions</strong> (<code>sync-attendees.yml</code>) ดึงรายชื่อจาก GAS (ผ่าน <strong>Cache</strong>) ทุก 5 นาที จากนั้น <code>build-attendees.mjs</code> ย่อขนาดและเข้ารหัส <strong>AES-256-GCM</strong> เก็บเป็น <strong>Static Cache</strong> (<code>data/attendees.json</code>) บน GitHub Pages เพื่อลดการดึง Google Sheets โดยตรง
                     </p>
                 </div>
             </div>
@@ -299,7 +299,7 @@
                     <span class="step-badge badge-3">3. Git / Sheet → หน้างาน</span>
                     <h6 class="fw-bold mb-2">GitHub Pages &amp; Sheet → หน้างาน</h6>
                     <p class="small text-secondary mb-0">
-                        ระบบเช็กอินโหลดรายชื่อ <strong>AES-256-GCM</strong> มาถอดรหัสในเครื่องเพื่อสแกนแบบ Local-First (0 วินาที) หากเป็น Walk-in ที่ยังไม่เข้า JSON จะถอดรหัสข้อมูลจาก <strong>QR <code>W5QR1:</code></strong> เช็กอินทันทีโดยไม่ต้องถาม Sheet
+                        ระบบเช็กอินและค้นหา E-Pass โหลด <strong>Cache</strong> (<code>attendees.json</code>) มาถอดรหัสในเครื่องเพื่อสแกน/ค้นหาแบบ Local-First (0 วินาที) โดยไม่ดึง Google Sheets โดยตรง หากเป็น Walk-in ที่ยังไม่เข้า Cache จะถอดรหัสจาก <strong>QR <code>W5QR1:</code></strong> ทันที และเก็บผลสแกนลง <strong><code>localStorage</code> Batch Sync</strong> ก่อนส่งขึ้น GAS
                     </p>
                 </div>
             </div>
