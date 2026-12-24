@@ -223,46 +223,32 @@
                 <i class="bi bi-card-checklist me-1 text-success"></i> สรุปยอดทั้งหมด
             </h6>
             <div class="row g-3 mb-4">
-                <div class="col-6 col-md-4 col-lg">
+                <div class="col-6 col-md-6 col-lg-3">
                     <div class="card stat-card p-3 bg-white h-100">
-                        <div class="text-muted small">ลงทะเบียนทั้งหมด</div>
+                        <div class="text-muted small">ครอบครัวที่ลงทะเบียนทั้งหมด</div>
                         <div class="fs-3 fw-bold text-primary" id="statTotalFamilies">0</div>
-                        <div class="small text-muted">ครอบครัว / E-Pass</div>
+                        <div class="small text-muted" id="statCheckedInFamiliesText">เข้างานแล้ว 0 ครอบครัว</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-4 col-lg">
+                <div class="col-6 col-md-6 col-lg-3">
                     <div class="card stat-card p-3 bg-white h-100">
-                        <div class="text-muted small">สแกนเข้างานแล้ว</div>
-                        <div class="fs-3 fw-bold text-success" id="statCheckedInFamilies">0</div>
-                        <div class="small text-muted" id="statGiftClaimedText">รับของรางวัลแล้ว 0 ครอบครัว</div>
+                        <div class="text-muted small">ผู้ลงทะเบียนทั้งหมด (คน)</div>
+                        <div class="fs-3 fw-bold text-dark" id="statTotalRegisteredPeople">0</div>
+                        <div class="small text-muted" id="statRegisteredDetailText">ชาย 0 | หญิง 0 | เด็ก 0</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-4 col-lg">
-                    <div class="card stat-card p-3 bg-white h-100">
-                        <div class="text-muted small">ผู้ใหญ่ทั้งหมด</div>
-                        <div class="fs-3 fw-bold text-dark" id="statTotalAdults">0</div>
-                        <div class="small text-muted" id="statAdultGenderText">ชาย 0 | หญิง 0 คน</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-6 col-lg">
-                    <div class="card stat-card p-3 bg-white h-100">
-                        <div class="text-muted small">เด็กทั้งหมด</div>
-                        <div class="fs-3 fw-bold text-info" id="statTotalChildren">0</div>
-                        <div class="small text-muted" id="statChildGenderText">ชาย 0 | หญิง 0 (เข้างานแล้ว 0)</div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6 col-lg">
+                <div class="col-6 col-md-6 col-lg-3">
                     <div class="card stat-card p-3 bg-white h-100 border-start border-4 border-success">
-                        <div class="text-muted small">คนรวมที่เข้างานทั้งหมด</div>
+                        <div class="text-muted small">ผู้เข้างานแล้ว (คน)</div>
                         <div class="fs-3 fw-bold text-success" id="statTotalPeopleCheckedIn">0</div>
-                        <div class="small text-muted" id="statPeopleCheckedInDetail">ผู้ใหญ่ 0 | เด็ก 0 คน</div>
+                        <div class="small text-muted" id="statPeopleCheckedInDetail">ชาย 0 | หญิง 0 | เด็ก 0</div>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg">
+                <div class="col-6 col-md-6 col-lg-3">
                     <div class="card stat-card p-3 bg-white h-100 border-start border-4 border-info">
-                        <div class="text-muted small">ของหาย / พบของ</div>
+                        <div class="text-muted small">แจ้งของหาย</div>
                         <div class="fs-3 fw-bold text-info" id="statLostFoundTotal">0</div>
-                        <div class="small text-muted" id="statLostFoundDetail">รอรับคืน 0 | ส่งคืนแล้ว 0</div>
+                        <div class="small text-muted" id="statLostFoundDetail">แจ้งหาย 0 | แจ้งพบ 0 | คืนแล้ว 0</div>
                     </div>
                 </div>
             </div>
@@ -322,7 +308,16 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-4 d-none d-lg-block">
+                <div class="col-lg-4">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-bar-chart-steps text-primary me-2"></i>เปรียบเทียบยอดลงทะเบียน vs เข้างานแล้ว
+                        </h6>
+                        <div style="height: 280px;">
+                            <canvas id="regVsCheckinChart"></canvas>
+                        </div>
+                    </div>
+                </div>
                     <div class="p-3 h-100 rounded-4 border border-dashed bg-light bg-opacity-50"></div>
                 </div>
             </div>
@@ -342,33 +337,85 @@
         let vehiclesChartInstance = null;
         let stationsChartInstance = null;
         let lostFoundChartInstance = null;
+        let regVsCheckinChartInstance = null;
 
         function renderStats(stats, registrations = [], lostFoundItems = []) {
             document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
-            document.getElementById('statCheckedInFamilies').textContent = stats.checked_in_families || 0;
-            document.getElementById('statGiftClaimedText').textContent = `รับของรางวัลแล้ว ${stats.gift_claimed_families || 0} ครอบครัว`;
-            document.getElementById('statTotalAdults').textContent = stats.total_adults || 0;
-            document.getElementById('statAdultGenderText').textContent = `ชาย ${stats.total_adult_male || 0} | หญิง ${stats.total_adult_female || 0} คน`;
-            document.getElementById('statTotalChildren').textContent = stats.total_children || 0;
-            document.getElementById('statChildGenderText').textContent =
-                `ชาย ${stats.child_male || 0} | หญิง ${stats.child_female || 0} (เข้างานแล้ว ${stats.checked_in_children || 0})`;
+            document.getElementById('statCheckedInFamiliesText').textContent =
+                `เข้างานแล้ว ${stats.checked_in_families || 0} ครอบครัว`;
+
+            const totalAdults = Number(stats.total_adults || 0);
+            const totalChildren = Number(stats.total_children || 0);
+            document.getElementById('statTotalRegisteredPeople').textContent = totalAdults + totalChildren;
+            document.getElementById('statRegisteredDetailText').textContent =
+                `ชาย ${stats.total_adult_male || 0} | หญิง ${stats.total_adult_female || 0} | เด็ก ${totalChildren}`;
 
             let checkedInAdults = 0;
+            let checkedInMale = 0;
+            let checkedInFemale = 0;
             let checkedInChildren = 0;
             registrations.forEach(r => {
                 if (r.checkin_status === 'เข้างานแล้ว') {
                     checkedInAdults += Number(r.total_adults || 0);
+                    checkedInMale += Number(r.adult_male || (r.parent_gender === 'ชาย' ? 1 : 0));
+                    checkedInFemale += Number(r.adult_female || (r.parent_gender === 'หญิง' ? 1 : 0));
                     checkedInChildren += Number(r.children_count || 0);
                 }
             });
             document.getElementById('statTotalPeopleCheckedIn').textContent = checkedInAdults + checkedInChildren;
             document.getElementById('statPeopleCheckedInDetail').textContent =
-                `ผู้ใหญ่ ${checkedInAdults} | เด็ก ${checkedInChildren} คน`;
+                `ชาย ${checkedInMale} | หญิง ${checkedInFemale} | เด็ก ${checkedInChildren}`;
 
-            const lfResolved = lostFoundItems.filter(i => i.status === 'ส่งคืนเจ้าของแล้ว').length;
-            const lfPending = lostFoundItems.length - lfResolved;
+            const lfLost = lostFoundItems.filter(i => i.type === 'lost' && i.status !== 'ส่งคืนเจ้าของแล้ว').length;
+            const lfFound = lostFoundItems.filter(i => i.type === 'found' && i.status !== 'ส่งคืนเจ้าของแล้ว').length;
+            const lfReturned = lostFoundItems.filter(i => i.status === 'ส่งคืนเจ้าของแล้ว').length;
             document.getElementById('statLostFoundTotal').textContent = lostFoundItems.length;
-            document.getElementById('statLostFoundDetail').textContent = `รอรับ/ตามหา ${lfPending} | ส่งคืนแล้ว ${lfResolved}`;
+            document.getElementById('statLostFoundDetail').textContent =
+                `แจ้งหาย ${lfLost} | แจ้งพบ ${lfFound} | คืนแล้ว ${lfReturned}`;
+
+            const regVsCtx = document.getElementById('regVsCheckinChart')?.getContext('2d');
+            if (regVsCtx) {
+                if (regVsCheckinChartInstance) regVsCheckinChartInstance.destroy();
+                regVsCheckinChartInstance = new Chart(regVsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['ครอบครัว', 'ผู้ใหญ่', 'เด็ก', 'รวมคน'],
+                        datasets: [
+                            {
+                                label: 'ลงทะเบียน',
+                                data: [
+                                    Number(stats.total_families || 0),
+                                    totalAdults,
+                                    totalChildren,
+                                    totalAdults + totalChildren
+                                ],
+                                backgroundColor: '#3b82f6',
+                                borderRadius: 4
+                            },
+                            {
+                                label: 'เข้างานแล้ว',
+                                data: [
+                                    Number(stats.checked_in_families || 0),
+                                    checkedInAdults,
+                                    checkedInChildren,
+                                    checkedInAdults + checkedInChildren
+                                ],
+                                backgroundColor: '#10b981',
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } } },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            datalabels: { color: '#0f172a', anchor: 'end', align: 'top', offset: 1, font: { weight: 'bold', size: 10 }, formatter: v => v }
+                        }
+                    }
+                });
+            }
         }
 
         function getLuckyDrawSummary(stats, registrations) {
