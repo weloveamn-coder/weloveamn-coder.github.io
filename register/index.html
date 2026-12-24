@@ -129,6 +129,83 @@
             margin-bottom: 1rem;
         }
 
+        /* 4-Step Wizard UI */
+        .step-indicator {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.4rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .step-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.5rem 0.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 0.72rem;
+            font-weight: 500;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .step-pill .step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .step-pill.active {
+            background: #eff6ff;
+            border-color: var(--sky-accent);
+            color: var(--rtaf-navy);
+            font-weight: 600;
+        }
+
+        .step-pill.active .step-num {
+            background: var(--sky-accent);
+            color: #fff;
+        }
+
+        .step-pill.completed {
+            background: #f0fdf4;
+            border-color: #86efac;
+            color: #166534;
+        }
+
+        .step-pill.completed .step-num {
+            background: #22c55e;
+            color: #fff;
+        }
+
+        .form-step {
+            display: none;
+        }
+
+        .form-step.active {
+            display: block;
+            animation: fadeStepIn 0.2s ease;
+        }
+
+        @keyframes fadeStepIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         .child-item-card {
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
@@ -310,7 +387,28 @@
                     <span>ကျေးဇူးပြု၍ အချက်အလက်များကို အင်္ဂလိပ် (English) သို့မဟုတ် ထိုင်း (ไทย) ဘာသာဖြင့်သာ ဖြည့်စွက်ပါ။ ပွဲတော်ဝင်ရောက်မှု စစ်ဆေးရာတွင် အဆင်ပြေချောမွေ့စေရန် ဖြစ်ပါသည်။</span>
                 </div>
                 
+                <!-- แถบแสดงขั้นตอน 4 ส่วน (เหมาะกับหน้าจอมือถือ / LINE OA) -->
+                <div class="step-indicator" id="formStepper" role="tablist" aria-label="ขั้นตอนการลงทะเบียน">
+                    <button type="button" class="step-pill active" data-step-target="1">
+                        <span class="step-num">1</span>
+                        <span>ผู้ลงทะเบียน</span>
+                    </button>
+                    <button type="button" class="step-pill" data-step-target="2">
+                        <span class="step-num">2</span>
+                        <span>ผู้ติดตาม</span>
+                    </button>
+                    <button type="button" class="step-pill" data-step-target="3">
+                        <span class="step-num">3</span>
+                        <span>เด็ก</span>
+                    </button>
+                    <button type="button" class="step-pill" data-step-target="4">
+                        <span class="step-num">4</span>
+                        <span>ยานพาหนะ</span>
+                    </button>
+                </div>
+
                 <!-- ส่วนที่ 1: ข้อมูลผู้ลงทะเบียนหลัก + ที่อยู่ (จังหวัด / อำเภอ / ตำบล) -->
+                <div class="form-step active" data-step="1">
                 <div class="mb-4">
                     <div class="section-title">
                         <i class="bi bi-person-badge me-1 text-primary"></i>
@@ -401,9 +499,15 @@
                     </div>
                 </div>
 
-                <hr class="text-muted opacity-25 my-4">
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="button" class="btn btn-rtaf px-4" onclick="nextStep(1)">
+                        ถัดไป <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+                </div>
 
                 <!-- ส่วนที่ 2: รายชื่อผู้ติดตามผู้ใหญ่ (ไม่บังคับ) -->
+                <div class="form-step" data-step="2">
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                         <div class="section-title mb-0">
@@ -438,9 +542,18 @@
                     </div>
                 </div>
 
-                <hr class="text-muted opacity-25 my-4">
+                <div class="d-flex justify-content-between gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-secondary px-3" onclick="prevStep(2)">
+                        <i class="bi bi-arrow-left me-1"></i> ย้อนกลับ
+                    </button>
+                    <button type="button" class="btn btn-rtaf px-4" onclick="nextStep(2)">
+                        ถัดไป <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+                </div>
 
                 <!-- ส่วนที่ 3: รายชื่อเด็กและเยาวชนที่เข้าร่วมงาน (ไม่บังคับ) -->
+                <div class="form-step" data-step="3">
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                         <div class="section-title mb-0">
@@ -468,9 +581,18 @@
                     </div>
                 </div>
 
-                <hr class="text-muted opacity-25 my-4">
+                <div class="d-flex justify-content-between gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-secondary px-3" onclick="prevStep(3)">
+                        <i class="bi bi-arrow-left me-1"></i> ย้อนกลับ
+                    </button>
+                    <button type="button" class="btn btn-rtaf px-4" onclick="nextStep(3)">
+                        ถัดไป <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+                </div>
 
                 <!-- ส่วนที่ 4: ข้อมูลยานพาหนะ (ไม่บังคับ) -->
+                <div class="form-step" data-step="4">
                 <div class="mb-4">
                     <div class="section-title">
                         <i class="bi bi-car-front me-1 text-primary"></i>
@@ -542,11 +664,15 @@
                     <div class="invalid-feedback" data-i18n="pdpaInvalid">กรุณากดยืนยันความยินยอมก่อนลงทะเบียน</div>
                 </div>
 
-                <div class="d-grid">
-                    <button type="submit" class="btn btn-rtaf btn-lg" id="submitBtn">
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-3" onclick="prevStep(4)">
+                        <i class="bi bi-arrow-left me-1"></i> ย้อนกลับ
+                    </button>
+                    <button type="submit" class="btn btn-rtaf btn-lg flex-grow-1" id="submitBtn">
                         <i class="bi bi-check2-circle me-1"></i>
                         <span data-i18n="submitBtn">ยืนยันการลงทะเบียน</span>
                     </button>
+                </div>
                 </div>
             </form>
         </div>
@@ -1551,6 +1677,71 @@
             });
 
             // 5. ส่งข้อมูลไปยัง Google Apps Script แบบเข้ารหัส AES-256-CBC + HMAC-SHA256
+            let currentStep = 1;
+            const totalSteps = 4;
+
+            function showStep(step) {
+                currentStep = step;
+                document.querySelectorAll('.form-step').forEach(el => {
+                    el.classList.toggle('active', Number(el.dataset.step) === step);
+                });
+                document.querySelectorAll('.step-pill').forEach(pill => {
+                    const target = Number(pill.dataset.stepTarget);
+                    pill.classList.toggle('active', target === step);
+                    pill.classList.toggle('completed', target < step);
+                });
+                const formCard = document.querySelector('.form-card');
+                if (formCard) {
+                    formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+
+            function validateStep(step) {
+                if (step === 1 && checkBlockedNationality()) return false;
+                const stepEl = document.querySelector(`.form-step[data-step="${step}"]`);
+                if (!stepEl) return true;
+
+                let firstMyanmar = null;
+                stepEl.querySelectorAll('input[type="text"]').forEach(inp => {
+                    if (!validateNoMyanmarInput(inp) && !firstMyanmar) {
+                        firstMyanmar = inp;
+                    }
+                });
+                if (firstMyanmar) {
+                    firstMyanmar.focus();
+                    alert(MYANMAR_INPUT_ERR_MSG);
+                    return false;
+                }
+
+                const controls = stepEl.querySelectorAll('input, select, textarea');
+                for (const ctrl of controls) {
+                    if (!ctrl.checkValidity()) {
+                        form.classList.add('was-validated');
+                        ctrl.focus();
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            window.nextStep = function(step) {
+                if (!validateStep(step)) return;
+                if (step < totalSteps) showStep(step + 1);
+            };
+
+            window.prevStep = function(step) {
+                if (step > 1) showStep(step - 1);
+            };
+
+            document.querySelectorAll('.step-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    const target = Number(pill.dataset.stepTarget);
+                    if (target < currentStep || validateStep(currentStep)) {
+                        showStep(target);
+                    }
+                });
+            });
+
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
@@ -1571,6 +1762,12 @@
                 if (!form.checkValidity()) {
                     e.stopPropagation();
                     form.classList.add('was-validated');
+                    const firstInvalid = form.querySelector(':invalid');
+                    const invalidStep = firstInvalid ? firstInvalid.closest('.form-step') : null;
+                    if (invalidStep && Number(invalidStep.dataset.step) !== currentStep) {
+                        showStep(Number(invalidStep.dataset.step));
+                    }
+                    if (firstInvalid) firstInvalid.focus();
                     return;
                 }
 
