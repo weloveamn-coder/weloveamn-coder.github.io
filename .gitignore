@@ -4,6 +4,7 @@ config.js
 .env
 .env.*
 .clasp.json
+credentials.json
 
 # ไฟล์ระบบปฏิบัติการ (Windows / macOS)
 .DS_Store
