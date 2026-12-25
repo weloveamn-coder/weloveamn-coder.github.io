@@ -139,3 +139,45 @@ if (!exportSecret || payload.secret !== exportSecret) {
   1. ตรวจสอบข้อมูลและเงื่อนไขทั้งหมด (เช่น สัญชาติ, รูปแบบเบอร์โทร) ซ้ำใน `Code.gs`
   2. ใช้ Session Token แบบสุ่มที่มีเวลาหมดอายุ (ผ่าน `CacheService`) และจำกัดความถี่การลองรหัสผ่านผิด (Rate Limiting) สำหรับ Endpoint ของเจ้าหน้าที่
   3. ใช้ CAPTCHA (เช่น Cloudflare Turnstile) ร่วมกับการตรวจสอบ Token ฝั่งเซิร์ฟเวอร์ หรือวาง Cloudflare Worker คั่นหน้า GAS เพื่อเก็บ `GAS_SCRIPT_URL` และ `GAS_API_SECRET` ไว้ฝั่ง Server เท่านั้น
+
+## ระบบสำรองกรณีระบบหลักขัดข้อง (Backup Data Flow)
+ชุดเครื่องมือสำรองอยู่ในโฟลเดอร์ `backup_tools/` แยกการทำงานออกจากระบบหลัก 100% เพื่อใช้รับมือกรณีเว็บหลักหรือระบบสแกนล่มหน้างาน:
+
+```mermaid
+flowchart TD
+    subgraph RegBackup["1. ระบบลงทะเบียนสำรอง (Backup Registration)"]
+        S1["เจ้าหน้าที่หน้างานกรอก Google Form สำรอง<br/>(ผู้ติดตาม 5 คน / เด็ก 10 คน)"]
+        S2["Google Sheet สำรอง<br/>(Backup_Registration_Sheet)"]
+        S1 --> S2
+    end
+
+    subgraph CheckinBackup["2. ระบบเช็กอินสำรอง (Backup Check-in)"]
+        C1["เจ้าหน้าที่ถ่ายรูปตั๋ว E-Pass<br/>(JPG / PNG / HEIC)"]
+        C2["โฟลเดอร์ backup ใน Google Drive"]
+        C3["Python: qr_backup_reader.py<br/>1) แปลง HEIC -> JPEG<br/>2) อ่าน QR ด้วย OpenCV<br/>3) Fallback: Gemini AI Vision"]
+        C4["ย้ายรูปไปโฟลเดอร์ Processed"]
+        C5["Google Sheet พัก<br/>(Backup_Checkin_Staging)"]
+        C1 --> C2 --> C3
+        C3 --> C4
+        C3 --> C5
+    end
+
+    subgraph MainDB["3. ฐานข้อมูลหลัก (Main Google Sheet)"]
+        M1["กดเมนู Sync (sync_to_main_sheet.gs)"]
+        M2["Registrations (รหัส W5-70-BKxxxx)"]
+        M3["Followers / Children"]
+        M4["ScanLogs (REGISTER_BACKUP / CHECK_IN_BACKUP)"]
+        M1 --> M2
+        M1 --> M3
+        M1 --> M4
+    end
+
+    S2 --> M1
+    C5 --> M1
+```
+
+### ไฟล์ในชุดระบบสำรอง (`backup_tools/`)
+- `backup_tools/create_backup_form.gs` — สคริปต์สร้าง Google Form ลงทะเบียนสำรอง + Sheet ปลายทางอัตโนมัติ
+- `backup_tools/qr_backup_reader.py` — สคริปต์ Python อ่านรูป QR Code (รองรับ `.heic` จาก iPhone และมี Gemini AI Fallback) จากโฟลเดอร์ `backup` ใน Google Drive
+- `backup_tools/sync_to_main_sheet.gs` — สคริปต์เพิ่มปุ่ม Sync บน Google Sheet สำรอง เพื่อส่งข้อมูลเข้าฐานข้อมูลหลักทั้ง 4 แท็บ (`Registrations`, `Followers`, `Children`, `ScanLogs`)
+- `backup_tools/requirements.txt` — รายการไลบรารี Python ที่ต้องติดตั้ง (`pip3 install -r backup_tools/requirements.txt`)

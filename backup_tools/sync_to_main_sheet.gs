@@ -1,11 +1,6 @@
 /**
  * Google Apps Script สำหรับซิงค์ข้อมูลจาก Sheet สำรอง -> Sheet หลัก (รองรับโครงสร้าง 4 แท็บตาม Code.gs)
- *
- * วิธีติดตั้ง:
- * 1. เปิด Google Sheet สำรอง (ที่อยู่ในโฟลเดอร์ backup)
- * 2. ไปที่เมนู Extensions (ส่วนขยาย) > Apps Script
- * 3. วางโค้ดนี้ลงไป แล้วใส่ MAIN_SHEET_ID ของ Sheet หลัก
- * 4. กด Save แล้วรีเฟรชหน้า Google Sheet จะมีเมนู "🔄 ระบบสำรอง (Backup)" โผล่ขึ้นมาด้านบน
+ * ตรงกับโครงสร้าง Form ล่าสุด (ผู้ติดตาม 5 คน, เด็ก 10 คน, สัญชาติ Dropdown + ระบุต่างชาติ, เพศ Dropdown)
  */
 
 const MAIN_SHEET_ID = "ใส่_SPREADSHEET_ID_ของ_SHEET_หลัก";
@@ -30,6 +25,16 @@ function generateBackupEPassId() {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return "W5-70-BK" + code;
+}
+
+function resolveNationality(selectVal, otherVal, fallback) {
+  const sel = String(selectVal || "").trim();
+  const other = String(otherVal || "").trim();
+  if (!sel) return fallback || "ไทย";
+  if (sel.indexOf("ต่างชาติ") !== -1) {
+    return other || "ต่างชาติ";
+  }
+  return sel;
 }
 
 /**
@@ -81,11 +86,15 @@ function syncRegistrationToMain() {
     const currentStatus = String(row[statusColIdx] || "").trim();
     if (currentStatus === "SYNCED" || currentStatus === "DUPLICATE") continue;
 
-    // โครงสร้างคอลัมน์จาก create_backup_form.gs:
-    // 0:Timestamp, 1:ชื่อหลัก, 2:เบอร์โทร, 3:เพศ, 4:สัญชาติ, 5:จังหวัด, 6:อำเภอ, 7:ตำบล
-    // 8:ประเภทรถ, 9:ยี่ห้อรถ, 10:สีรถ, 11:ทะเบียนรถ, 12:PDPA, 13:มีผู้ติดตาม/เด็กไหม
-    // 14-16:ผู้ติดตาม1, 17-19:ผู้ติดตาม2, 20-22:เด็ก1, 23-25:เด็ก2, 26-28:เด็ก3
-    const ts = row[0] ? Utilities.formatDate(new Date(row[0]), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss") : Utilities.formatDate(new Date(), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
+    // โครงสร้างคอลัมน์จาก create_backup_form.gs (เวอร์ชัน ผู้ติดตาม 5 / เด็ก 10):
+    // 0:Timestamp, 1:ชื่อหลัก, 2:เบอร์โทร, 3:เพศ, 4:สัญชาติ(Dropdown), 5:ระบุสัญชาติต่างชาติ
+    // 6:จังหวัด, 7:อำเภอ, 8:ตำบล, 9:ประเภทรถ, 10:ยี่ห้อรถ, 11:สีรถ, 12:ทะเบียนรถ
+    // 13:PDPA, 14:มีผู้ติดตาม/เด็กไหม
+    // 15..34: ผู้ติดตาม 5 คน (คนละ 4 ช่อง: ชื่อ, เพศ, สัญชาติ, ระบุต่างชาติ)
+    // 35..64: เด็ก 10 คน (คนละ 3 ช่อง: ชื่อ, อายุ, เพศ)
+    const ts = row[0]
+      ? Utilities.formatDate(new Date(row[0]), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss")
+      : Utilities.formatDate(new Date(), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
     const parentName = String(row[1] || "").trim();
     const phone = String(row[2] || "").replace(/[^0-9]/g, "");
     if (!parentName || !phone) continue;
@@ -97,37 +106,37 @@ function syncRegistrationToMain() {
     }
 
     const parentGender = String(row[3] || "ชาย").trim() === "หญิง" ? "หญิง" : "ชาย";
-    const nationality = String(row[4] || "ไทย").trim();
-    const province = String(row[5] || "-").trim();
-    const district = String(row[6] || "-").trim();
-    const subdistrict = String(row[7] || "-").trim();
-    const vehicleType = String(row[8] || "-").trim();
-    const vehicleBrand = String(row[9] || "-").trim();
-    const vehicleColor = String(row[10] || "-").trim();
-    const vehiclePlate = String(row[11] || "-").trim();
+    const nationality = resolveNationality(row[4], row[5], "ไทย");
+    const province = String(row[6] || "-").trim();
+    const district = String(row[7] || "-").trim();
+    const subdistrict = String(row[8] || "-").trim();
+    const vehicleType = String(row[9] || "-").trim();
+    const vehicleBrand = String(row[10] || "-").trim();
+    const vehicleColor = String(row[11] || "-").trim();
+    const vehiclePlate = String(row[12] || "-").trim();
 
     const epassId = generateBackupEPassId();
 
-    // รวบรวมผู้ติดตาม (2 คน)
+    // รวบรวมผู้ติดตาม (5 คน)
     let fMale = 0, fFemale = 0;
     const fSummary = [];
     const fRows = [];
-    for (let f = 0; f < 2; f++) {
-      const base = 14 + f * 3;
+    for (let f = 0; f < 5; f++) {
+      const base = 15 + f * 4;
       const fName = String(row[base] || "").trim();
       if (!fName) continue;
       const fGen = String(row[base + 1] || "ชาย").trim() === "หญิง" ? "หญิง" : "ชาย";
-      const fNat = String(row[base + 2] || nationality).trim();
+      const fNat = resolveNationality(row[base + 2], row[base + 3], nationality);
       if (fGen === "หญิง") fFemale++; else fMale++;
       fSummary.push(`${fName} (${fGen}, ${fNat})`);
       fRows.push([ts, epassId, parentName, "'" + phone, fName, fGen, fNat, "ยังไม่เข้างาน"]);
     }
 
-    // รวบรวมเด็ก (3 คน)
+    // รวบรวมเด็ก (10 คน)
     const cSummary = [];
     const cRows = [];
-    for (let c = 0; c < 3; c++) {
-      const base = 20 + c * 3;
+    for (let c = 0; c < 10; c++) {
+      const base = 35 + c * 3;
       const cName = String(row[base] || "").trim();
       if (!cName) continue;
       const cAge = parseInt(row[base + 1] || "0", 10) || 0;

@@ -1,20 +1,14 @@
 /**
  * Google Apps Script สำหรับสร้าง Google Form ลงทะเบียนสำรอง + Google Sheet ปลายทางอัตโนมัติ
- * แยกจากระบบเดิม 100%
- *
- * วิธีใช้งาน:
- * 1. เปิด https://script.google.com แล้วกด "New project"
- * 2. ลบโค้ดเดิมออกทั้งหมด แล้ววางโค้ดนี้ลงไป
- * 3. (ถ้าต้องการ) ใส่ BACKUP_FOLDER_ID ของโฟลเดอร์ชื่อ "backup" ใน Google Drive
- * 4. กด Save แล้วเลือกฟังก์ชัน createBackupRegistrationForm ด้านบน จากนั้นกด Run
- * 5. กดอนุญาตสิทธิ์ (Allow) แล้วดูลิงก์ Form และ Sheet ใน Execution Log ด้านล่าง
+ * - รองรับผู้ติดตามผู้ใหญ่ 5 คน (เว้นว่างได้) + เด็ก 10 คน (เว้นว่างได้)
+ * - เพศเป็น Dropdown (ชาย / หญิง)
+ * - สัญชาติเป็น Dropdown (ไทย / ต่างชาติ) + ช่องระบุสัญชาติกรณีต่างชาติ
  */
 
 // ใส่ Folder ID ของโฟลเดอร์ "backup" ใน Google Drive (ถ้าไม่ใส่ จะสร้างไว้ที่หน้าแรกของ Drive)
 const BACKUP_FOLDER_ID = "";
 
 function createBackupRegistrationForm() {
-  // 1. สร้าง Google Form ใหม่
   const form = FormApp.create("[BACKUP] แบบฟอร์มลงทะเบียนหน้างาน (ระบบสำรอง)");
   form.setDescription(
     "แบบฟอร์มสำรองสำหรับเจ้าหน้าที่หน้างานใช้ลงทะเบียนกรณีระบบหลักขัดข้อง\n" +
@@ -33,14 +27,19 @@ function createBackupRegistrationForm() {
     .setTitle("เบอร์โทรศัพท์")
     .setRequired(true);
 
-  form.addMultipleChoiceItem()
+  form.addListItem()
     .setTitle("เพศ")
-    .setChoiceValues(["ชาย", "หญิง", "ไม่ระบุ"])
+    .setChoiceValues(["ชาย", "หญิง"])
+    .setRequired(true);
+
+  form.addListItem()
+    .setTitle("สัญชาติ")
+    .setChoiceValues(["ไทย", "ต่างชาติ (ระบุในช่องถัดไป)"])
     .setRequired(true);
 
   form.addTextItem()
-    .setTitle("สัญชาติ (เช่น ไทย, เมียนมา, ลาว, กัมพูชา, อื่นๆ)")
-    .setRequired(true);
+    .setTitle("ระบุสัญชาติ (กรณีเลือกต่างชาติ)")
+    .setRequired(false);
 
   form.addTextItem()
     .setTitle("จังหวัด")
@@ -57,7 +56,7 @@ function createBackupRegistrationForm() {
   // ข้อมูลยานพาหนะ (ไม่บังคับ)
   form.addSectionHeaderItem().setTitle("ข้อมูลยานพาหนะ (ถ้ามี)");
 
-  form.addMultipleChoiceItem()
+  form.addListItem()
     .setTitle("ประเภทยานพาหนะ")
     .setChoiceValues(["รถยนต์", "รถจักรยานยนต์", "รถตู้/รถบัส", "ไม่ได้นำรถมา / อื่นๆ"])
     .setRequired(false);
@@ -84,27 +83,33 @@ function createBackupRegistrationForm() {
     .setTitle("มีผู้ติดตามหรือเด็กมาด้วยหรือไม่?")
     .setRequired(true);
 
-  // --- หน้า 2: ข้อมูลผู้ติดตาม (รองรับ 2 คน) ---
-  const followerPage = form.addPageBreakItem().setTitle("ส่วนที่ 2: ข้อมูลผู้ติดตาม (ถ้ามี)");
-  for (let i = 1; i <= 2; i++) {
+  // --- หน้า 2: ข้อมูลผู้ติดตามผู้ใหญ่ (รองรับ 5 คน เว้นว่างได้) ---
+  const followerPage = form.addPageBreakItem().setTitle("ส่วนที่ 2: ข้อมูลผู้ติดตามผู้ใหญ่ (สูงสุด 5 คน - เว้นว่างได้)");
+  for (let i = 1; i <= 5; i++) {
     form.addSectionHeaderItem().setTitle(`ผู้ติดตามคนที่ ${i}`);
     form.addTextItem().setTitle(`ชื่อ-นามสกุล ผู้ติดตามคนที่ ${i}`).setRequired(false);
-    form.addMultipleChoiceItem()
+    form.addListItem()
       .setTitle(`เพศ ผู้ติดตามคนที่ ${i}`)
-      .setChoiceValues(["ชาย", "หญิง", "ไม่ระบุ"])
+      .setChoiceValues(["ชาย", "หญิง"])
       .setRequired(false);
-    form.addTextItem().setTitle(`สัญชาติ ผู้ติดตามคนที่ ${i}`).setRequired(false);
+    form.addListItem()
+      .setTitle(`สัญชาติ ผู้ติดตามคนที่ ${i}`)
+      .setChoiceValues(["ไทย", "ต่างชาติ (ระบุในช่องถัดไป)"])
+      .setRequired(false);
+    form.addTextItem()
+      .setTitle(`ระบุสัญชาติ ผู้ติดตามคนที่ ${i} (กรณีต่างชาติ)`)
+      .setRequired(false);
   }
 
-  // --- หน้า 3: ข้อมูลเด็ก (รองรับ 3 คน) ---
-  const childPage = form.addPageBreakItem().setTitle("ส่วนที่ 3: ข้อมูลเด็ก (ถ้ามี)");
-  for (let i = 1; i <= 3; i++) {
+  // --- หน้า 3: ข้อมูลเด็ก (รองรับ 10 คน เว้นว่างได้) ---
+  const childPage = form.addPageBreakItem().setTitle("ส่วนที่ 3: ข้อมูลเด็ก (สูงสุด 10 คน - เว้นว่างได้)");
+  for (let i = 1; i <= 10; i++) {
     form.addSectionHeaderItem().setTitle(`เด็กคนที่ ${i}`);
     form.addTextItem().setTitle(`ชื่อ-นามสกุล เด็กคนที่ ${i}`).setRequired(false);
     form.addTextItem().setTitle(`อายุ เด็กคนที่ ${i} (0-18 ปี)`).setRequired(false);
-    form.addMultipleChoiceItem()
+    form.addListItem()
       .setTitle(`เพศ เด็กคนที่ ${i}`)
-      .setChoiceValues(["ชาย", "หญิง", "ไม่ระบุ"])
+      .setChoiceValues(["ชาย", "หญิง"])
       .setRequired(false);
   }
 
@@ -114,17 +119,15 @@ function createBackupRegistrationForm() {
     hasCompanionItem.createChoice("มีผู้ติดตาม / เด็ก", followerPage),
   ]);
 
-  // 2. สร้าง Google Sheet ปลายทางและผูกกับ Form
+  // สร้าง Google Sheet ปลายทางและผูกกับ Form
   const ss = SpreadsheetApp.create("[BACKUP] ข้อมูลลงทะเบียนสำรอง");
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
 
-  // 3. ย้ายไฟล์ทั้งสองเข้าโฟลเดอร์ backup (ถ้าระบุ BACKUP_FOLDER_ID)
+  // ย้ายไฟล์ทั้งสองเข้าโฟลเดอร์ backup (ถ้าระบุ BACKUP_FOLDER_ID)
   if (BACKUP_FOLDER_ID) {
     const folder = DriveApp.getFolderById(BACKUP_FOLDER_ID);
-    const formFile = DriveApp.getFileById(form.getId());
-    const ssFile = DriveApp.getFileById(ss.getId());
-    formFile.moveTo(folder);
-    ssFile.moveTo(folder);
+    DriveApp.getFileById(form.getId()).moveTo(folder);
+    DriveApp.getFileById(ss.getId()).moveTo(folder);
   }
 
   Logger.log("=== สร้างระบบลงทะเบียนสำรองสำเร็จ ===");
