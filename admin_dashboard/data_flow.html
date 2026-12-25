@@ -106,6 +106,7 @@
         .badge-2 { background: #fef3c7; color: #b45309; }
         .badge-3 { background: #d1fae5; color: #065f46; }
         .badge-4 { background: #ede9fe; color: #5b21b6; }
+        .badge-5 { background: #fee2e2; color: #991b1b; }
         code {
             background: #f1f5f9;
             color: #0f172a;
@@ -141,6 +142,7 @@
                 <button class="tab-btn" data-step="2">2. เว็บ → Sheet</button>
                 <button class="tab-btn" data-step="3">3. Git/Sheet → หน้างาน</button>
                 <button class="tab-btn" data-step="4">4. แผงควบคุมแอดมิน</button>
+                <button class="tab-btn" data-step="5">5. ระบบสำรอง (Backup)</button>
             </div>
 
             <div class="d-flex flex-wrap gap-4 mb-3 small text-secondary">
@@ -148,10 +150,11 @@
                 <div><span class="legend-dot" style="background:#059669;"></span>HTTPS + AES-256-GCM</div>
                 <div><span class="legend-dot" style="background:#d97706;"></span>HTTPS POST</div>
                 <div><span class="legend-dot" style="background:#7c3aed;"></span>HTTPS (Admin / Live Monitor)</div>
+                <div><span class="legend-dot" style="background:#dc2626;"></span>ระบบสำรอง (Backup Sync)</div>
             </div>
 
             <div class="diagram-wrapper">
-                <svg class="diagram-svg" viewBox="0 0 1040 470" xmlns="http://www.w3.org/2000/svg">
+                <svg class="diagram-svg" viewBox="0 0 1040 600" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                             <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
@@ -164,6 +167,9 @@
                         </marker>
                         <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                             <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+                        </marker>
+                        <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
                         </marker>
                     </defs>
 
@@ -217,8 +223,15 @@
                         <text x="727" y="322" text-anchor="middle" font-size="12" font-weight="600" fill="#065f46">🔒 โหลดฐานข้อมูล (HTTPS+AES)</text>
                     </g>
 
+                    <!-- Step 5: ระบบสำรอง -> Google Sheets หลัก -->
+                    <g class="flow-path" data-steps="5">
+                        <path d="M 695 530 Q 170 555 110 290" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow-red)"/>
+                        <rect x="215" y="505" width="335" height="26" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+                        <text x="382" y="522" text-anchor="middle" font-size="12" font-weight="600" fill="#991b1b">Sync ระบบสำรอง (W5-70-BKxxxx / Backup Check-in)</text>
+                    </g>
+
                     <!-- กล่อง Node 1: Google Sheets + GAS -->
-                    <g class="node-box" data-steps="1,2,3,4">
+                    <g class="node-box" data-steps="1,2,3,4,5">
                         <rect x="30" y="175" width="210" height="110" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
                         <rect x="44" y="187" width="182" height="28" rx="6" fill="#dcfce7"/>
                         <text x="135" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">Google Sheets</text>
@@ -265,6 +278,16 @@
                         <text x="510" y="405" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">admin_dashboard/ &amp; private_dashboard/</text>
                         <text x="510" y="427" text-anchor="middle" font-size="11.5" fill="#64748b">• จัดการผู้ลงทะเบียน • จับฉลาก • แจ้งของหาย • ทดสอบระบบ</text>
                     </g>
+
+                    <!-- กล่อง Node 6: ระบบสำรอง (Backup System) -->
+                    <g class="node-box" data-steps="5">
+                        <rect x="700" y="470" width="315" height="110" rx="12" fill="#ffffff" stroke="#f87171" stroke-width="2"/>
+                        <rect x="716" y="482" width="283" height="28" rx="6" fill="#fee2e2"/>
+                        <text x="857" y="501" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">ระบบสำรอง (Backup / BCP)</text>
+                        <text x="857" y="529" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">Google Form สำรอง + Drive backup/</text>
+                        <text x="857" y="548" text-anchor="middle" font-size="11.5" fill="#64748b">Python อ่าน QR/HEIC + Gemini AI Fallback</text>
+                        <text x="857" y="566" text-anchor="middle" font-size="11" fill="#dc2626">→ Sheet พัก → กดปุ่ม Sync เข้าฐานข้อมูลแม่</text>
+                    </g>
                 </svg>
             </div>
         </div>
@@ -309,6 +332,16 @@
                     <h6 class="fw-bold mb-2">Admin Control Panel</h6>
                     <p class="small text-secondary mb-0">
                         หน้า <code>admin_dashboard/</code> และ <code>private_dashboard/</code> เชื่อมต่อ GAS ผ่าน <strong>HTTPS</strong> เพื่อดู Live Monitor, จัดการผู้ลงทะเบียน, ข้อมูลรถ, จับฉลาก (<code>lucky_draw.html</code>), จัดการของหาย (<code>lost_found.html</code>) และทดสอบระบบ
+                    </p>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="step-card" data-card-step="5">
+                    <span class="step-badge badge-5">5. ระบบสำรอง (Backup / BCP)</span>
+                    <h6 class="fw-bold mb-2">แผนสำรองกรณีระบบหลักขัดข้อง (แยกจากระบบเดิม 100%)</h6>
+                    <p class="small text-secondary mb-0">
+                        <strong>ลงทะเบียนสำรอง:</strong> เจ้าหน้าที่กรอก <strong>Google Form สำรอง</strong> (รองรับผู้ติดตาม 5 คน / เด็ก 10 คน) ลง Sheet สำรอง แล้วกดปุ่ม <strong>Sync</strong> เพื่อสร้างรหัส <code>W5-70-BKxxxx</code> กระจายลง <code>Registrations</code>, <code>Followers</code>, <code>Children</code> และ <code>ScanLogs</code> (กันเบอร์ซ้ำอัตโนมัติ) &nbsp;|&nbsp;
+                        <strong>เช็กอินสำรอง:</strong> เจ้าหน้าที่ถ่ายรูปตั๋ว (รองรับ <code>.heic</code> จาก iPhone) โยนเข้า Google Drive <code>backup/</code> → สคริปต์ Python อ่าน QR ด้วย OpenCV (ถ้าอ่านไม่ออกใช้ <strong>Gemini AI</strong> ช่วยอ่าน) บันทึกลง <code>Backup_Checkin_Staging</code> แล้วย้ายรูปไป <code>Processed/</code> ก่อนกด <strong>Sync</strong> อัปเดตสถานะเข้างานใน Sheet หลัก
                     </p>
                 </div>
             </div>
