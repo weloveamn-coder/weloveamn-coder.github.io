@@ -181,6 +181,7 @@
                         <div class="text-muted small">ผู้เข้างานแล้ว (คน)</div>
                         <div class="fs-3 fw-bold text-success" id="statTotalPeopleCheckedIn">0</div>
                         <div class="small text-muted" id="statPeopleCheckedInDetail">ชาย 0 | หญิง 0 | เด็ก 0</div>
+                        <div class="small text-danger fw-medium mt-1" id="statBackupFastTrackText">ระบบสำรอง (Fast-Track): 0 ครอบครัว (0 คน)</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-6 col-lg-3">
@@ -291,7 +292,14 @@
             let checkedInMale = 0;
             let checkedInFemale = 0;
             let checkedInChildren = 0;
+            let backupFamilies = 0;
+            let backupPeople = 0;
             registrations.forEach(r => {
+                const isBackup = String(r.epass_id || '').toUpperCase().startsWith('W5-70-BK');
+                if (isBackup) {
+                    backupFamilies++;
+                    backupPeople += Number(r.total_adults || 0) + Number(r.children_count || 0);
+                }
                 if (r.checkin_status === 'เข้างานแล้ว') {
                     checkedInAdults += Number(r.total_adults || 0);
                     checkedInMale += Number(r.adult_male || (r.parent_gender === 'ชาย' ? 1 : 0));
@@ -300,6 +308,10 @@
                 }
             });
             document.getElementById('statTotalPeopleCheckedIn').textContent = checkedInAdults + checkedInChildren;
+            const backupEl = document.getElementById('statBackupFastTrackText');
+            if (backupEl) {
+                backupEl.textContent = `ระบบสำรอง (Fast-Track): ${backupFamilies} ครอบครัว (${backupPeople} คน)`;
+            }
             document.getElementById('statPeopleCheckedInDetail').textContent =
                 `ชาย ${checkedInMale} | หญิง ${checkedInFemale} | เด็ก ${checkedInChildren}`;
 
