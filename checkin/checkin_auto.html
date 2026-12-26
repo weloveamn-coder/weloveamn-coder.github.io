@@ -37,12 +37,42 @@
             background: linear-gradient(135deg, #0a2540 0%, #0056b3 100%);
             color: #fff;
         }
+        #qrReaderWrap {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            border-radius: 12px;
+            overflow: hidden;
+        }
         #qrReader {
             width: 100%;
             max-width: 100%;
             margin: 0 auto;
             border-radius: 12px;
             overflow: hidden;
+        }
+        .scan-laser-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            overflow: hidden;
+        }
+        .scan-laser-line {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            height: 3px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, #22c55e, #4ade80, #22c55e, transparent);
+            box-shadow: 0 0 12px 3px rgba(34, 197, 94, 0.75);
+            animation: scanLaserSweep 2s ease-in-out infinite;
+        }
+        @keyframes scanLaserSweep {
+            0%   { top: 10%; opacity: 0.9; }
+            50%  { top: 88%; opacity: 1; }
+            100% { top: 10%; opacity: 0.9; }
         }
     </style>
 </head>
@@ -136,7 +166,12 @@
                                 <button class="btn btn-outline-primary px-3 d-none" id="switchCameraBtn"><i class="bi bi-arrow-repeat me-1"></i> สลับกล้อง</button>
                                 <button class="btn btn-secondary px-4 d-none" id="stopCameraBtn"><i class="bi bi-stop-circle me-1"></i> ปิดกล้อง</button>
                             </div>
-                            <div id="qrReader" class="mb-3 w-100" style="max-width: 100%;"></div>
+                            <div id="qrReaderWrap" class="mb-3 w-100">
+                                <div id="qrReader" class="w-100" style="max-width: 100%;"></div>
+                                <div id="scanLaserOverlay" class="scan-laser-overlay d-none">
+                                    <div class="scan-laser-line"></div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
@@ -585,6 +620,7 @@
             );
             document.getElementById('startCameraBtn').classList.add('d-none');
             document.getElementById('stopCameraBtn').classList.remove('d-none');
+            document.getElementById('scanLaserOverlay').classList.remove('d-none');
             if (availableCameras.length > 1) {
                 document.getElementById('switchCameraBtn').classList.remove('d-none');
             }
@@ -627,6 +663,7 @@
                     document.getElementById('startCameraBtn').classList.remove('d-none');
                     document.getElementById('stopCameraBtn').classList.add('d-none');
                     document.getElementById('switchCameraBtn').classList.add('d-none');
+                    document.getElementById('scanLaserOverlay').classList.add('d-none');
                 });
             }
         });
