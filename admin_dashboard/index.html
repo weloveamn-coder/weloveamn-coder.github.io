@@ -235,6 +235,7 @@
                         <div class="text-muted small">ผู้ลงทะเบียนทั้งหมด (คน)</div>
                         <div class="fs-3 fw-bold text-dark" id="statTotalRegisteredPeople">0</div>
                         <div class="small text-muted" id="statRegisteredDetailText">ชาย 0 | หญิง 0 | เด็ก 0</div>
+                        <div class="small text-danger fw-medium mt-1" id="statBackupRegisteredText">ลงทะเบียนสำรอง: 0 ครอบครัว (0 คน)</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-6 col-lg-3">
@@ -374,6 +375,10 @@
             const backupEl = document.getElementById('statBackupFastTrackText');
             if (backupEl) {
                 backupEl.textContent = `ระบบสำรอง (Fast-Track): ${backupFamilies} ครอบครัว (${backupPeople} คน)`;
+            }
+            const backupRegEl = document.getElementById('statBackupRegisteredText');
+            if (backupRegEl) {
+                backupRegEl.textContent = `ลงทะเบียนสำรอง: ${backupFamilies} ครอบครัว (${backupPeople} คน)`;
             }
             document.getElementById('statPeopleCheckedInDetail').textContent =
                 `ชาย ${checkedInMale} | หญิง ${checkedInFemale} | เด็ก ${checkedInChildren}`;
