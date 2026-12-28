@@ -352,10 +352,80 @@
         ctx.fillText(noticeText, logicalW / 2, noticeY + noticeH / 2 + 1);
         ctx.restore();
 
+        const fileName = `EPass_${ticketData.epass_id}.png`;
+        const dataUrl = canvas.toDataURL('image/png');
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+
+        // 1. บนมือถือ: ใช้ Web Share API เพื่อให้กด "บันทึกรูปภาพ" ลงอัลบั้มรูป (Photos/Gallery) ได้โดยตรง
+        if (isMobile && navigator.share && navigator.canShare) {
+            try {
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                if (blob) {
+                    const file = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: `บัตร E-Pass ${ticketData.epass_id}`
+                        });
+                        return;
+                    }
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return; // ผู้ใช้กดยกเลิกเอง
+            }
+        }
+
+        // 2. Fallback สำหรับ LINE Browser / มือถือที่ไม่รองรับ Web Share File:
+        // แสดงรูปภาพเต็มจอให้แตะค้างเพื่อบันทึกลงอัลบั้มรูปได้ทันที
+        if (isMobile) {
+            showMobileSaveModal(dataUrl, fileName);
+            return;
+        }
+
+        // 3. บนคอมพิวเตอร์: ดาวน์โหลดไฟล์ PNG ลงเครื่องโดยตรง
         const link = document.createElement('a');
-        link.download = `EPass_${ticketData.epass_id}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.download = fileName;
+        link.href = dataUrl;
         link.click();
+    }
+
+    function showMobileSaveModal(dataUrl, fileName) {
+        let overlay = document.getElementById('w5EpassSaveOverlay');
+        if (overlay) overlay.remove();
+
+        overlay = document.createElement('div');
+        overlay.id = 'w5EpassSaveOverlay';
+        overlay.style.cssText =
+            'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.88);' +
+            'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+            'padding:16px;overflow-y:auto;';
+
+        overlay.innerHTML =
+            '<div style="max-width:420px;width:100%;text-align:center;color:#fff;">' +
+            '  <div style="font-size:15px;font-weight:700;margin-bottom:8px;color:#fde047;">' +
+            '    แตะค้างที่รูปภาพด้านล่าง แล้วเลือก "บันทึกรูปภาพ" ลงอัลบั้ม' +
+            '  </div>' +
+            '  <img src="' + dataUrl + '" alt="E-Pass" ' +
+            '    style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.45);-webkit-touch-callout:default;">' +
+            '  <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">' +
+            '    <a href="' + dataUrl + '" download="' + fileName + '" ' +
+            '      style="background:#16a34a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;">' +
+            '      ดาวน์โหลดไฟล์' +
+            '    </a>' +
+            '    <button type="button" id="w5EpassSaveCloseBtn" ' +
+            '      style="background:#e2e8f0;color:#0f172a;border:none;padding:10px 20px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;">' +
+            '      ปิดหน้าต่าง' +
+            '    </button>' +
+            '  </div>' +
+            '</div>';
+
+        document.body.appendChild(overlay);
+        document.getElementById('w5EpassSaveCloseBtn').addEventListener('click', function () {
+            overlay.remove();
+        });
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) overlay.remove();
+        });
     }
 
     global.Wing5EPass = {
