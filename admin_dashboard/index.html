@@ -132,10 +132,16 @@
 
             <!-- ลิงก์ไปยังหน้าต่างๆ -->
             <div class="mb-4">
-                <h6 class="fw-bold text-secondary mb-3">
-                    <i class="bi bi-grid-fill me-1 text-primary"></i> เมนูลัดไปยังระบบต่างๆ
-                </h6>
-                <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h6 class="fw-bold text-secondary mb-0">
+                        <i class="bi bi-grid-fill me-1 text-primary"></i> เมนูลัดไปยังระบบต่างๆ
+                    </h6>
+                    <button type="button" id="toggleQuickLinksBtn" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                        onclick="const el=document.getElementById('quickLinksGrid'); const hidden=el.classList.toggle('d-none'); this.innerHTML=hidden?'<i class=\'bi bi-chevron-down me-1\'></i>แสดง':'<i class=\'bi bi-chevron-up me-1\'></i>ซ่อน';">
+                        <i class="bi bi-chevron-up me-1"></i>ซ่อน
+                    </button>
+                </div>
+                <div id="quickLinksGrid" class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
                     <div class="col">
                         <a href="../register/" target="_blank" class="quick-link-card p-3 h-100">
                             <div class="d-flex align-items-center gap-2 mb-1">
