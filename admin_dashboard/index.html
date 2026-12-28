@@ -119,6 +119,17 @@
                 </div>
             </div>
 
+            <!-- แจ้งเตือนความปลอดภัย (ตรวจพบการพยายามเดารหัสผ่านแอดมิน) -->
+            <div id="securityAlertBanner" class="alert d-none mb-4 shadow-sm" role="alert">
+                <div class="d-flex align-items-center gap-2">
+                    <i id="securityAlertIcon" class="bi bi-shield-exclamation fs-4"></i>
+                    <div>
+                        <div id="securityAlertTitle" class="fw-bold"></div>
+                        <div id="securityAlertDetail" class="small"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ลิงก์ไปยังหน้าต่างๆ -->
             <div class="mb-4">
                 <h6 class="fw-bold text-secondary mb-3">
@@ -620,6 +631,36 @@
             });
         }
 
+        function renderSecurityAlert(security) {
+            const banner = document.getElementById('securityAlertBanner');
+            if (!banner) return;
+            const failCount = Number(security && security.fail_count || 0);
+            const maxFails = Number(security && security.max_fails || 10);
+            const isLocked = Boolean(security && security.locked) || failCount >= maxFails;
+            const lastTime = (security && security.last_fail_time) || '-';
+
+            if (failCount <= 0) {
+                banner.classList.add('d-none');
+                return;
+            }
+
+            const titleEl = document.getElementById('securityAlertTitle');
+            const detailEl = document.getElementById('securityAlertDetail');
+            const iconEl = document.getElementById('securityAlertIcon');
+
+            banner.classList.remove('d-none', 'alert-warning', 'alert-danger');
+            if (isLocked) {
+                banner.classList.add('alert-danger');
+                iconEl.className = 'bi bi-shield-fill-x fs-4 text-danger';
+                titleEl.textContent = `แจ้งเตือนความปลอดภัย: ตรวจพบการพยายามเดารหัสผ่านแอดมิน (${failCount}/${maxFails} ครั้ง) — ระบบล็อกการล็อกอินชั่วคราว 5 นาที`;
+            } else {
+                banner.classList.add('alert-warning');
+                iconEl.className = 'bi bi-shield-exclamation fs-4 text-warning';
+                titleEl.textContent = `แจ้งเตือนความปลอดภัย: มีการกรอกรหัสผ่านแอดมินไม่ถูกต้อง ${failCount}/${maxFails} ครั้ง`;
+            }
+            detailEl.textContent = `ครั้งล่าสุดเมื่อ: ${lastTime} (ตัวนับจะรีเซ็ตอัตโนมัติหลังไม่มีการลองผิด 5 นาที หรือเมื่อล็อกอินสำเร็จ)`;
+        }
+
         async function loadDashboard() {
             try {
                 const res = await fetchDashboardData();
@@ -631,6 +672,7 @@
                     } catch (e) {}
                 }
                 const stats = res.stats || {};
+                renderSecurityAlert(res.security);
                 renderStats(stats, res.registrations || [], lfItems);
                 renderCharts(stats, res.registrations || [], lfItems);
 
