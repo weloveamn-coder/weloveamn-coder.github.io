@@ -1763,11 +1763,28 @@
                 const vehicleColorVal = document.getElementById('vehicleColor').value;
                 const vehiclePlateVal = document.getElementById('vehiclePlate').value.trim();
 
+                const rawPhone = document.getElementById('phone').value.trim();
+                const normalizedPhone = rawPhone.replace(/[^0-9]/g, '').replace(/^66(?=\d{8,9}$)/, '0');
+
+                // ดักการลงทะเบียนซ้ำบนเครื่องเดิมจาก localStorage (ลดโหลดเข้า GAS และปลอดภัยเพราะอยู่เฉพาะเครื่องเจ้าตัว)
+                try {
+                    const savedLocal = localStorage.getItem('w5_reg_epass_' + normalizedPhone);
+                    if (savedLocal) {
+                        const savedTicket = JSON.parse(savedLocal);
+                        if (savedTicket && savedTicket.epass_id) {
+                            alert('เบอร์โทรศัพท์นี้ลงทะเบียนบนเครื่องนี้แล้ว ระบบจะแสดงบัตร E-Pass เดิมของคุณ');
+                            lastTicketData = savedTicket;
+                            renderTicketModal(savedTicket);
+                            return;
+                        }
+                    }
+                } catch (e) {}
+
                 const payload = {
                     action: 'register',
                     data: {
                         parent_name: document.getElementById('parentName').value.trim(),
-                        phone: document.getElementById('phone').value.trim(),
+                        phone: normalizedPhone,
                         nationality: natSelect.value === 'OTHER' ? natOtherInput.value.trim() : natSelect.value,
                         parent_gender: document.getElementById('parentGender').value,
                         followers: followersList,
@@ -1828,6 +1845,9 @@
                     res.summary.vehicle_color = res.summary.vehicle_color || vehicleColorVal;
                     res.summary.vehicle_plate = res.summary.vehicle_plate || vehiclePlateVal;
                     lastTicketData = res;
+                    try {
+                        localStorage.setItem('w5_reg_epass_' + normalizedPhone, JSON.stringify(res));
+                    } catch (e) {}
                     renderTicketModal(res);
 
                     // รีเซ็ตฟอร์มหลังลงทะเบียนสำเร็จ
