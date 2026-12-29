@@ -161,24 +161,23 @@
             <h6 class="fw-bold text-secondary mb-3 mt-4">
                 <i class="bi bi-card-checklist me-1 text-success"></i> สรุปยอดทั้งหมด
             </h6>
-            <div class="row g-3 mb-4">
-                <div class="col-6 col-md-6 col-lg-3">
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
+                <div class="col">
                     <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100">
                         <div class="text-muted small">ครอบครัวที่ลงทะเบียนทั้งหมด</div>
                         <div class="fs-3 fw-bold text-primary" id="statTotalFamilies">0</div>
                         <div class="small text-muted" id="statCheckedInFamiliesText">เข้างานแล้ว 0 ครอบครัว</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-6 col-lg-3">
+                <div class="col">
                     <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100">
                         <div class="text-muted small">ผู้ลงทะเบียนทั้งหมด (คน)</div>
                         <div class="fs-3 fw-bold text-dark" id="statTotalRegisteredPeople">0</div>
                         <div class="small text-muted" id="statRegisteredDetailText">ชาย 0 | หญิง 0 | เด็ก 0</div>
-                        <div class="small text-primary fw-medium mt-1" id="statNationalitySummaryText">สัญชาติ: -</div>
                         <div class="small text-danger fw-medium mt-1" id="statBackupRegisteredText">ลงทะเบียนสำรอง: 0 ครอบครัว (0 คน)</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-6 col-lg-3">
+                <div class="col">
                     <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-success">
                         <div class="text-muted small">ผู้เข้างานแล้ว (คน)</div>
                         <div class="fs-3 fw-bold text-success" id="statTotalPeopleCheckedIn">0</div>
@@ -186,7 +185,14 @@
                         <div class="small text-danger fw-medium mt-1" id="statBackupFastTrackText">ระบบสำรอง (Fast-Track): 0 ครอบครัว (0 คน)</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-6 col-lg-3">
+                <div class="col">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-primary">
+                        <div class="text-muted small">สรุปสัญชาติ (รายคน)</div>
+                        <div class="fs-3 fw-bold text-primary" id="statNationalityCount">0</div>
+                        <div class="small text-muted" id="statNationalitySummaryText">-</div>
+                    </div>
+                </div>
+                <div class="col">
                     <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-info">
                         <div class="text-muted small">แจ้งของหาย</div>
                         <div class="fs-3 fw-bold text-info" id="statLostFoundTotal">0</div>
@@ -333,17 +339,21 @@
             document.getElementById('statRegisteredDetailText').textContent =
                 `ชาย ${stats.total_adult_male || 0} | หญิง ${stats.total_adult_female || 0} | เด็ก ${totalChildren}`;
             const sortedNatsStat = computeNationalityPerPerson(registrations);
+            const natCountEl = document.getElementById('statNationalityCount');
             const natSummaryEl = document.getElementById('statNationalitySummaryText');
+            if (natCountEl) {
+                natCountEl.textContent = `${sortedNatsStat.length} สัญชาติ`;
+            }
             if (natSummaryEl) {
                 if (sortedNatsStat.length === 0) {
-                    natSummaryEl.textContent = 'สัญชาติ: -';
+                    natSummaryEl.textContent = '-';
                 } else {
                     const top3 = sortedNatsStat.slice(0, 3).map(([n, c]) => `${n} ${c}`);
                     if (sortedNatsStat.length > 3) {
                         const rest = sortedNatsStat.slice(3).reduce((s, i) => s + i[1], 0);
                         top3.push(`อื่นๆ ${rest}`);
                     }
-                    natSummaryEl.textContent = `สัญชาติ: ${top3.join(' | ')}`;
+                    natSummaryEl.textContent = top3.join(' | ');
                 }
             }
 
