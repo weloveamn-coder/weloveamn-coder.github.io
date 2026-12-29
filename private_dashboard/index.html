@@ -252,6 +252,16 @@
                 <div class="col-lg-4">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
+                            <i class="bi bi-globe-asia-australia text-primary me-2"></i>สรุปยอดสัญชาติ (ครอบครัว)
+                        </h6>
+                        <div style="height: 280px;">
+                            <canvas id="nationalityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
+                        <h6 class="fw-bold mb-3">
                             <i class="bi bi-gift-fill text-success me-2"></i>สถานะการรับของรางวัล (ครอบครัว)
                         </h6>
                         <div style="height: 280px;">
@@ -277,6 +287,7 @@
         let stationsChartInstance = null;
         let lostFoundChartInstance = null;
         let regVsCheckinChartInstance = null;
+        let nationalityChartInstance = null;
 
         function renderStats(stats, registrations = [], lostFoundItems = []) {
             document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
@@ -425,6 +436,56 @@
                     }
                 }
             });
+
+            const natCounts = {};
+            registrations.forEach(r => {
+                const nat = String(r.nationality || '').trim() || 'ไม่ระบุ';
+                natCounts[nat] = (natCounts[nat] || 0) + 1;
+            });
+            const sortedNats = Object.entries(natCounts).sort((a, b) => b[1] - a[1]);
+            const topNats = sortedNats.slice(0, 6);
+            if (sortedNats.length > 6) {
+                const othersTotal = sortedNats.slice(6).reduce((sum, item) => sum + item[1], 0);
+                topNats.push(['อื่นๆ', othersTotal]);
+            }
+            const natLabels = topNats.length > 0 ? topNats.map(i => i[0]) : ['ยังไม่มีข้อมูล'];
+            const natData = topNats.length > 0 ? topNats.map(i => i[1]) : [0];
+            const natColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#94a3b8'];
+
+            const nCtx = document.getElementById('nationalityChart')?.getContext('2d');
+            if (nCtx) {
+                if (nationalityChartInstance) nationalityChartInstance.destroy();
+                nationalityChartInstance = new Chart(nCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: natLabels,
+                        datasets: [{
+                            label: 'จำนวนครอบครัว',
+                            data: natData,
+                            backgroundColor: natLabels.map((_, idx) => natColors[idx % natColors.length]),
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, grace: '15%', ticks: { precision: 0 } }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                color: '#0f172a',
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 2,
+                                font: { weight: 'bold', size: 13 },
+                                formatter: (val) => val
+                            }
+                        }
+                    }
+                });
+            }
 
             const { giftClaimed, wonUnclaimed, notWon } = getLuckyDrawSummary(stats, registrations);
             const sCtx = document.getElementById('statusChart').getContext('2d');
