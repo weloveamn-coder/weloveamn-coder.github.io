@@ -167,11 +167,118 @@
         </div>
     </div>
 
+    <!-- Modal แก้ไขข้อมูลผู้ลงทะเบียน (เฉพาะ Admin) -->
+    <div class="modal fade" id="adminEditModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h6 class="modal-title fw-bold text-primary">
+                        <i class="bi bi-pencil-square me-1"></i> แก้ไขข้อมูลผู้ลงทะเบียน <span id="editModalEpassBadge" class="badge bg-primary-subtle text-primary ms-1"></span>
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="adminEditForm">
+                    <div class="modal-body small">
+                        <input type="hidden" id="editEpassId">
+
+                        <!-- 1. ผู้ลงทะเบียน -->
+                        <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-person-fill me-1 text-primary"></i>1. ข้อมูลผู้ลงทะเบียน</h6>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label mb-1">ชื่อ-นามสกุล *</label>
+                                <input type="text" class="form-control form-control-sm" id="editParentName" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1">เบอร์โทร *</label>
+                                <input type="tel" class="form-control form-control-sm" id="editPhone" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label mb-1">สัญชาติ *</label>
+                                <input type="text" class="form-control form-control-sm" id="editNationality" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label mb-1">เพศ *</label>
+                                <select class="form-select form-select-sm" id="editParentGender">
+                                    <option value="ชาย">ชาย</option>
+                                    <option value="หญิง">หญิง</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">ตำบล/แขวง</label>
+                                <input type="text" class="form-control form-control-sm" id="editSubdistrict">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">อำเภอ/เขต</label>
+                                <input type="text" class="form-control form-control-sm" id="editDistrict">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">จังหวัด</label>
+                                <input type="text" class="form-control form-control-sm" id="editProvince">
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <!-- 2. ผู้ติดตาม -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-people-fill me-1 text-primary"></i>2. ผู้ติดตามผู้ใหญ่</h6>
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="addEditFollowerBtn">
+                                <i class="bi bi-plus-lg"></i> เพิ่มผู้ติดตาม
+                            </button>
+                        </div>
+                        <div id="editFollowersContainer" class="mb-3"></div>
+
+                        <hr class="my-3">
+
+                        <!-- 3. เด็ก -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-emoji-smile-fill me-1 text-warning"></i>3. เด็ก (อายุ 0-18 ปี)</h6>
+                            <button type="button" class="btn btn-outline-warning text-dark btn-sm py-0 px-2" id="addEditChildBtn">
+                                <i class="bi bi-plus-lg"></i> เพิ่มเด็ก
+                            </button>
+                        </div>
+                        <div id="editChildrenContainer" class="mb-3"></div>
+
+                        <hr class="my-3">
+
+                        <!-- 4. ยานพาหนะ -->
+                        <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-car-front-fill me-1 text-success"></i>4. ข้อมูลยานพาหนะ</h6>
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label class="form-label mb-1">ประเภทรถ</label>
+                                <input type="text" class="form-control form-control-sm" id="editVehicleType" placeholder="เช่น รถยนต์">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1">ยี่ห้อ</label>
+                                <input type="text" class="form-control form-control-sm" id="editVehicleBrand" placeholder="เช่น Toyota">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1">สีรถ</label>
+                                <input type="text" class="form-control form-control-sm" id="editVehicleColor" placeholder="เช่น ขาว">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1">ทะเบียนรถ</label>
+                                <input type="text" class="form-control form-control-sm" id="editVehiclePlate" placeholder="เช่น กข 1234">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-sm btn-primary fw-medium" id="saveEditBtn">
+                            <i class="bi bi-check2-circle me-1"></i> บันทึกการแก้ไข
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
         const { escapeHtml, initAdminAuth, fetchDashboardData } = window.Wing5Admin;
         const adminQrModal = new bootstrap.Modal(document.getElementById('adminQrModal'));
+        const adminEditModal = new bootstrap.Modal(document.getElementById('adminEditModal'));
         let allRegistrations = [];
         let activeModalTicket = null;
         let sortState = { key: 'timestamp', asc: false };
@@ -338,9 +445,12 @@
                         <td>${escapeHtml(vehicleText)}</td>
                         <td>${checkinBadge}</td>
                         <td>${giftBadge}</td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-sm btn-outline-primary btn-show-qr" data-epass-id="${escapeHtml(item.epass_id)}">
-                                <i class="bi bi-qr-code"></i> แสดงตั๋ว
+                        <td class="text-center text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-show-qr me-1" data-epass-id="${escapeHtml(item.epass_id)}">
+                                <i class="bi bi-qr-code"></i> ตั๋ว
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-edit-reg" data-epass-id="${escapeHtml(item.epass_id)}">
+                                <i class="bi bi-pencil-square"></i> แก้ไข
                             </button>
                         </td>
                     </tr>
@@ -362,9 +472,175 @@
         });
 
         document.getElementById('registrationTableBody').addEventListener('click', (e) => {
-            const btn = e.target.closest('.btn-show-qr');
-            if (!btn) return;
-            openQrModal(btn.dataset.epassId);
+            const qrBtn = e.target.closest('.btn-show-qr');
+            if (qrBtn) {
+                openQrModal(qrBtn.dataset.epassId);
+                return;
+            }
+            const editBtn = e.target.closest('.btn-edit-reg');
+            if (editBtn) {
+                openEditModal(editBtn.dataset.epassId);
+            }
+        });
+
+        function addEditFollowerRow(name = '', gender = 'ชาย', nationality = 'ไทย') {
+            const container = document.getElementById('editFollowersContainer');
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-center mb-2 edit-follower-row';
+            row.innerHTML = `
+                <div class="col-5">
+                    <input type="text" class="form-control form-control-sm ef-name" placeholder="ชื่อผู้ติดตาม" value="${escapeHtml(name)}" required>
+                </div>
+                <div class="col-3">
+                    <select class="form-select form-select-sm ef-gender">
+                        <option value="ชาย" ${gender !== 'หญิง' ? 'selected' : ''}>ชาย</option>
+                        <option value="หญิง" ${gender === 'หญิง' ? 'selected' : ''}>หญิง</option>
+                    </select>
+                </div>
+                <div class="col-3">
+                    <input type="text" class="form-control form-control-sm ef-nat" placeholder="สัญชาติ" value="${escapeHtml(nationality)}" required>
+                </div>
+                <div class="col-1 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('.edit-follower-row').remove()"><i class="bi bi-trash"></i></button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
+        function addEditChildRow(name = '', age = '', gender = 'ชาย') {
+            const container = document.getElementById('editChildrenContainer');
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-center mb-2 edit-child-row';
+            row.innerHTML = `
+                <div class="col-5">
+                    <input type="text" class="form-control form-control-sm ec-name" placeholder="ชื่อเด็ก" value="${escapeHtml(name)}" required>
+                </div>
+                <div class="col-3">
+                    <input type="number" class="form-control form-control-sm ec-age" min="0" max="18" step="1" placeholder="อายุ (0-18)" value="${escapeHtml(age)}" required>
+                </div>
+                <div class="col-3">
+                    <select class="form-select form-select-sm ec-gender">
+                        <option value="ชาย" ${gender !== 'หญิง' ? 'selected' : ''}>ชาย</option>
+                        <option value="หญิง" ${gender === 'หญิง' ? 'selected' : ''}>หญิง</option>
+                    </select>
+                </div>
+                <div class="col-1 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="this.closest('.edit-child-row').remove()"><i class="bi bi-trash"></i></button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
+        document.getElementById('addEditFollowerBtn').addEventListener('click', () => addEditFollowerRow());
+        document.getElementById('addEditChildBtn').addEventListener('click', () => addEditChildRow());
+
+        function openEditModal(epassId) {
+            const item = allRegistrations.find(r => r.epass_id === epassId);
+            if (!item) return;
+
+            document.getElementById('editEpassId').value = item.epass_id;
+            document.getElementById('editModalEpassBadge').textContent = item.epass_id;
+            document.getElementById('editParentName').value = item.parent_name || '';
+            document.getElementById('editPhone').value = item.phone || '';
+            document.getElementById('editNationality').value = item.nationality || 'ไทย';
+            document.getElementById('editParentGender').value = item.parent_gender === 'หญิง' ? 'หญิง' : 'ชาย';
+            document.getElementById('editSubdistrict').value = item.subdistrict || '';
+            document.getElementById('editDistrict').value = item.district || '';
+            document.getElementById('editProvince').value = item.province || '';
+            document.getElementById('editVehicleType').value = item.vehicle_type || '';
+            document.getElementById('editVehicleBrand').value = item.vehicle_brand || '';
+            document.getElementById('editVehicleColor').value = item.vehicle_color || '';
+            document.getElementById('editVehiclePlate').value = item.vehicle_plate || '';
+
+            const fContainer = document.getElementById('editFollowersContainer');
+            fContainer.innerHTML = '';
+            const fSum = String(item.followers_summary || '').trim();
+            if (fSum && fSum !== '-') {
+                fSum.split(/\s*,\s*(?![^()]*\))/).forEach(entry => {
+                    const m = entry.trim().match(/^(.+?)\s*\((ชาย|หญิง)\s*,\s*(.+?)\)$/);
+                    if (m) addEditFollowerRow(m[1].trim(), m[2], m[3].trim());
+                    else if (entry.trim()) addEditFollowerRow(entry.trim(), 'ชาย', 'ไทย');
+                });
+            }
+
+            const cContainer = document.getElementById('editChildrenContainer');
+            cContainer.innerHTML = '';
+            const cSum = String(item.children_summary || '').trim();
+            if (cSum && cSum !== '-') {
+                cSum.split(/\s*,\s*(?![^()]*\))/).forEach(entry => {
+                    const m = entry.trim().match(/^(.+?)\s*\((ชาย|หญิง)\s*,\s*(\d+)\s*ปี\)$/);
+                    if (m) addEditChildRow(m[1].trim(), m[3], m[2]);
+                    else if (entry.trim()) addEditChildRow(entry.trim(), '0', 'ชาย');
+                });
+            }
+
+            adminEditModal.show();
+        }
+
+        document.getElementById('adminEditForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('saveEditBtn');
+            const followers = [];
+            document.querySelectorAll('.edit-follower-row').forEach(row => {
+                followers.push({
+                    name: row.querySelector('.ef-name').value.trim(),
+                    gender: row.querySelector('.ef-gender').value,
+                    nationality: row.querySelector('.ef-nat').value.trim()
+                });
+            });
+            const children = [];
+            let invalidAge = false;
+            document.querySelectorAll('.edit-child-row').forEach(row => {
+                const ageVal = Number(row.querySelector('.ec-age').value);
+                if (!Number.isInteger(ageVal) || ageVal < 0 || ageVal > 18) invalidAge = true;
+                children.push({
+                    name: row.querySelector('.ec-name').value.trim(),
+                    age: ageVal,
+                    gender: row.querySelector('.ec-gender').value
+                });
+            });
+            if (invalidAge) {
+                alert('อายุเด็กต้องอยู่ระหว่าง 0-18 ปี');
+                return;
+            }
+
+            const payload = {
+                epass_id: document.getElementById('editEpassId').value,
+                parent_name: document.getElementById('editParentName').value.trim(),
+                phone: document.getElementById('editPhone').value.trim().replace(/[^0-9]/g, ''),
+                nationality: document.getElementById('editNationality').value.trim(),
+                parent_gender: document.getElementById('editParentGender').value,
+                subdistrict: document.getElementById('editSubdistrict').value.trim(),
+                district: document.getElementById('editDistrict').value.trim(),
+                province: document.getElementById('editProvince').value.trim(),
+                vehicle_type: document.getElementById('editVehicleType').value.trim(),
+                vehicle_brand: document.getElementById('editVehicleBrand').value.trim(),
+                vehicle_color: document.getElementById('editVehicleColor').value.trim(),
+                vehicle_plate: document.getElementById('editVehiclePlate').value.trim(),
+                followers,
+                children
+            };
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังบันทึก...';
+            try {
+                const res = await window.Wing5Admin.callGasApi({
+                    action: 'adminUpdateRegistration',
+                    token: window.Wing5Admin.getAuthToken(),
+                    data: payload
+                });
+                if (res && res.status === 'success') {
+                    adminEditModal.hide();
+                    await loadData();
+                } else {
+                    alert((res && res.message) || 'ไม่สามารถบันทึกการแก้ไขได้');
+                }
+            } catch (err) {
+                alert('เกิดข้อผิดพลาด: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> บันทึกการแก้ไข';
+            }
         });
 
         document.getElementById('searchInput').addEventListener('input', applyFilterAndSort);
