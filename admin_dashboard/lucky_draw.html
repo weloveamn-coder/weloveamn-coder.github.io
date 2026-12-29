@@ -130,8 +130,36 @@
                             </select>
                         </div>
 
+                        <div class="mb-3">
+                            <label for="drawPrizeInput" class="form-label small fw-semibold mb-1">
+                                <i class="bi bi-gift text-warning me-1"></i>ของรางวัลรอบนี้ <span class="text-muted fw-normal">(ไม่บังคับ)</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="drawPrizeInput" list="prizePresets" placeholder="พิมพ์ชื่อของรางวัล เช่น จักรยาน, ตุ๊กตา...">
+                                <button class="btn btn-outline-secondary" type="button" id="clearPrizeBtn" title="ล้างชื่อของรางวัล">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <datalist id="prizePresets">
+                                <option value="จักรยาน">
+                                <option value="ตุ๊กตา">
+                                <option value="ชุดเครื่องเขียน">
+                                <option value="ของเล่น">
+                                <option value="ทุนการศึกษา">
+                                <option value="บัตรของขวัญ">
+                            </datalist>
+                            <div class="d-flex flex-wrap gap-1 mt-2" id="prizeQuickBtns">
+                                <button type="button" class="btn btn-outline-warning text-dark py-0 px-2" style="font-size: 0.78rem;" data-prize="จักรยาน">🚲 จักรยาน</button>
+                                <button type="button" class="btn btn-outline-warning text-dark py-0 px-2" style="font-size: 0.78rem;" data-prize="ตุ๊กตา">🧸 ตุ๊กตา</button>
+                                <button type="button" class="btn btn-outline-warning text-dark py-0 px-2" style="font-size: 0.78rem;" data-prize="ชุดเครื่องเขียน">✏️ ชุดเครื่องเขียน</button>
+                                <button type="button" class="btn btn-outline-warning text-dark py-0 px-2" style="font-size: 0.78rem;" data-prize="ของเล่น">🎁 ของเล่น</button>
+                                <button type="button" class="btn btn-outline-warning text-dark py-0 px-2" style="font-size: 0.78rem;" data-prize="ทุนการศึกษา">🎓 ทุนการศึกษา</button>
+                            </div>
+                        </div>
+
                         <div class="lucky-box p-4 text-center mb-3">
                             <div class="small text-warning-emphasis fw-semibold mb-1">ผู้โชคดีที่ได้รับรางวัล</div>
+                            <div class="mb-1 d-none" id="winnerPrizeDisplay"></div>
                             <h3 class="fw-bold text-dark my-2" id="winnerNameDisplay">พร้อมสุ่มรายชื่อ</h3>
                             <div class="fw-semibold text-primary mb-1" id="winnerCodeDisplay">-</div>
                             <div class="small text-muted" id="winnerSubDisplay"></div>
@@ -209,6 +237,7 @@
                                     <tr>
                                         <th>รหัส E-Pass</th>
                                         <th>ผู้ลงทะเบียน</th>
+                                        <th>ของรางวัลที่ได้</th>
                                         <th>ผู้ใหญ่ / เด็ก</th>
                                         <th>สิทธิ์รับรางวัล</th>
                                         <th>จัดการ</th>
@@ -216,7 +245,7 @@
                                 </thead>
                                 <tbody id="unclaimedTableBody">
                                     <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายชื่อรอรับรางวัล</td>
+                                        <td colspan="6" class="text-center py-4 text-muted">ยังไม่มีรายชื่อรอรับรางวัล</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -242,6 +271,7 @@
                                     <tr>
                                         <th>รหัส E-Pass</th>
                                         <th>ผู้ลงทะเบียน</th>
+                                        <th>ของรางวัล</th>
                                         <th>ผู้ใหญ่ / เด็ก</th>
                                         <th>รับแล้ว</th>
                                         <th>เวลารับล่าสุด</th>
@@ -249,7 +279,7 @@
                                 </thead>
                                 <tbody id="claimedTableBody">
                                     <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td>
+                                        <td colspan="6" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -278,12 +308,43 @@
         let drawnWinnerIds = [];
         let drawnWinnerEpassIds = [];
         let drawnWinnerChildren = {};
+        let drawnWinnerPrizes = {};
         let claimedByEpass = {};
         let giftSyncQueue = [];
         let isSyncingGiftQueue = false;
         let giftScanner = null;
         const LUCKY_DRAW_STORAGE_KEY = 'w5_lucky_draw_state';
         const GIFT_SYNC_QUEUE_KEY = 'w5_gift_sync_queue';
+
+        function setWinnerPrize(epassId, winnerName, prizeName) {
+            const cleanPrize = String(prizeName || '').trim();
+            if (!epassId || !cleanPrize) return;
+            if (!drawnWinnerPrizes[epassId] || typeof drawnWinnerPrizes[epassId] !== 'object') {
+                drawnWinnerPrizes[epassId] = {};
+            }
+            if (winnerName) {
+                drawnWinnerPrizes[epassId][winnerName] = cleanPrize;
+            }
+            drawnWinnerPrizes[epassId]._default = cleanPrize;
+        }
+
+        function getWinnerPrize(epassId, winnerName) {
+            const map = drawnWinnerPrizes[epassId];
+            if (!map || typeof map !== 'object') return '';
+            if (winnerName && map[winnerName]) return map[winnerName];
+            return map._default || '';
+        }
+
+        function formatPrizeBadges(epassId, names) {
+            const list = Array.isArray(names) && names.length > 0 ? names : [''];
+            const prizes = [];
+            list.forEach(name => {
+                const p = getWinnerPrize(epassId, name);
+                if (p && !prizes.includes(p)) prizes.push(p);
+            });
+            if (prizes.length === 0) return '<span class="text-muted">-</span>';
+            return prizes.map(p => `<span class="badge bg-warning-subtle text-dark border border-warning-subtle me-1 mb-1">🎁 ${escapeHtml(p)}</span>`).join('');
+        }
 
         function loadGiftSyncQueue() {
             try {
@@ -347,7 +408,8 @@
                             action: 'claimLuckyDrawGift',
                             token: getAuthToken(),
                             epass_id: q.epass_id,
-                            child_name: q.child_name
+                            child_name: q.child_name,
+                            prize_name: q.prize_name || ''
                         }).catch(() => {});
                     }
                     giftSyncQueue = [];
@@ -367,6 +429,7 @@
                     drawnWinnerIds,
                     drawnWinnerEpassIds,
                     drawnWinnerChildren,
+                    drawnWinnerPrizes,
                     claimedByEpass
                 }));
             } catch (e) {}
@@ -381,6 +444,9 @@
                 if (Array.isArray(parsed.drawnWinnerEpassIds)) drawnWinnerEpassIds = parsed.drawnWinnerEpassIds;
                 if (parsed.drawnWinnerChildren && typeof parsed.drawnWinnerChildren === 'object') {
                     drawnWinnerChildren = parsed.drawnWinnerChildren;
+                }
+                if (parsed.drawnWinnerPrizes && typeof parsed.drawnWinnerPrizes === 'object') {
+                    drawnWinnerPrizes = parsed.drawnWinnerPrizes;
                 }
                 if (parsed.claimedByEpass && typeof parsed.claimedByEpass === 'object') {
                     claimedByEpass = parsed.claimedByEpass;
@@ -445,7 +511,7 @@
 
         async function loadData() {
             const tbody = document.getElementById('claimedTableBody');
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
             restoreLuckyDrawState();
             try {
                 const res = await fetchDashboardData();
@@ -471,6 +537,9 @@
                             if (!drawnWinnerChildren[w.epass_id].includes(w.winner_name)) {
                                 drawnWinnerChildren[w.epass_id].push(w.winner_name);
                             }
+                        }
+                        if (w.epass_id && w.prize_name) {
+                            setWinnerPrize(w.epass_id, w.winner_name, w.prize_name);
                         }
                         if (w.claimed === 'รับแล้ว' && w.epass_id) {
                             if (!claimedByEpass[w.epass_id]) {
@@ -502,7 +571,7 @@
                 applyGiftFilter();
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${escapeHtml(err.message)}</td></tr>`;
             }
         }
 
@@ -531,7 +600,7 @@
             document.getElementById('unclaimedCountBadge').textContent = `รอรับ ${list.length}`;
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายชื่อรอรับรางวัล</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">ยังไม่มีรายชื่อรอรับรางวัล</td></tr>';
                 return;
             }
 
@@ -543,6 +612,7 @@
                 const waitingKids = wonKids.length > 0
                     ? wonKids.filter(k => !claimedKids.includes(k))
                     : parseChildrenList(item).filter(k => !claimedKids.includes(k));
+                const prizeBadges = formatPrizeBadges(item.epass_id, waitingKids);
                 return `
                     <tr>
                         <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
@@ -551,6 +621,7 @@
                             <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.phone)}</div>
                             <div class="text-info-emphasis" style="font-size: 0.76rem;">รอรับรางวัล: ${escapeHtml(waitingKids.join(', ') || item.children_summary || '-')}</div>
                         </td>
+                        <td>${prizeBadges}</td>
                         <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
                         <td><span class="badge bg-warning-subtle text-dark">${claimed} / ${quota}</span></td>
                         <td>
@@ -568,13 +639,15 @@
             document.getElementById('claimedCountBadge').textContent = `รับแล้ว ${totalClaimedCount}`;
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีผู้รับของรางวัล</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">ยังไม่มีผู้รับของรางวัล</td></tr>';
                 return;
             }
 
             tbody.innerHTML = list.map(item => {
                 const quota = getGiftQuota(item);
                 const claimed = getGiftClaimedCount(item);
+                const claimedKids = Array.isArray(item._claimedChildren) ? item._claimedChildren : [];
+                const prizeBadges = formatPrizeBadges(item.epass_id, claimedKids);
                 return `
                     <tr>
                         <td><span class="fw-bold text-primary">${escapeHtml(item.epass_id)}</span></td>
@@ -582,8 +655,9 @@
                             <div class="fw-semibold">${escapeHtml(item.parent_name)}</div>
                             <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(item.phone)}</div>
                             <div class="text-info-emphasis" style="font-size: 0.76rem;">เด็ก: ${escapeHtml(item.children_summary || '-')}</div>
-                            ${Array.isArray(item._claimedChildren) && item._claimedChildren.length > 0 ? `<div class="text-success" style="font-size: 0.75rem;">รับแล้ว: ${escapeHtml(item._claimedChildren.join(', '))}</div>` : ''}
+                            ${claimedKids.length > 0 ? `<div class="text-success" style="font-size: 0.75rem;">รับแล้ว: ${escapeHtml(claimedKids.join(', '))}</div>` : ''}
                         </td>
+                        <td>${prizeBadges}</td>
                         <td>ผู้ใหญ่ ${escapeHtml(item.total_adults)} | เด็ก <strong class="text-primary">${escapeHtml(item.children_count)}</strong></td>
                         <td><span class="badge bg-success-subtle text-success">${claimed} / ${quota}</span></td>
                         <td>${escapeHtml(item.gift_time || '-')}</td>
@@ -631,11 +705,16 @@
             playBeep(!isFullyClaimed);
 
             const selectorOptions = remainingChildren.length > 0 ? remainingChildren : allKids;
+            const defaultChild = selectorOptions[0] || '';
+            const defaultPrize = getWinnerPrize(item.epass_id, defaultChild);
             const childSelectorHtml = (!isFullyClaimed && allKids.length > 1)
                 ? `<div class="mt-2">
                         <label for="giftChildSelect" class="form-label small fw-semibold mb-1">เลือกเด็กที่มารับรางวัล:</label>
                         <select class="form-select form-select-sm" id="giftChildSelect">
-                            ${selectorOptions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+                            ${selectorOptions.map(c => {
+                                const p = getWinnerPrize(item.epass_id, c);
+                                return `<option value="${escapeHtml(c)}">${escapeHtml(c)}${p ? ' (🎁 ' + escapeHtml(p) + ')' : ''}</option>`;
+                            }).join('')}
                         </select>
                    </div>`
                 : '';
@@ -644,7 +723,8 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                     <div>
                         <div class="fw-bold text-primary fs-6">${escapeHtml(item.epass_id)} — ${escapeHtml(item.parent_name)}</div>
-                        <div class="small text-muted">ผู้ใหญ่ ${escapeHtml(item.total_adults)} คน | เด็ก <strong>${escapeHtml(item.children_count)}</strong> คน (สิทธิ์รับรางวัล ${quota} ครั้ง)</div>
+                        ${defaultPrize ? `<div class="mt-1"><span class="badge bg-warning text-dark fs-6 px-3 py-1">🎁 รางวัลที่ได้: ${escapeHtml(defaultPrize)}</span></div>` : ''}
+                        <div class="small text-muted mt-1">ผู้ใหญ่ ${escapeHtml(item.total_adults)} คน | เด็ก <strong>${escapeHtml(item.children_count)}</strong> คน (สิทธิ์รับรางวัล ${quota} ครั้ง)</div>
                         <div class="small text-info-emphasis mt-1">รายชื่อเด็ก: ${escapeHtml(item.children_summary || '-')}</div>
                         ${claimedChildren.length > 0 ? `<div class="small text-success mt-1">รับรางวัลแล้ว: ${escapeHtml(claimedChildren.join(', '))}</div>` : ''}
                         <div class="small mt-1">
@@ -708,6 +788,7 @@
                 giftSyncQueue.push({
                     epass_id: epassId,
                     child_name: selectedChild || (targetItem ? targetItem.parent_name : ''),
+                    prize_name: getWinnerPrize(epassId, selectedChild),
                     timestamp: nowIso
                 });
                 saveGiftSyncQueue();
@@ -838,6 +919,7 @@
                 });
 
                 const w = candidates[Math.floor(Math.random() * candidates.length)];
+                const prizeName = (document.getElementById('drawPrizeInput').value || '').trim();
                 drawnWinnerIds.push(w.draw_id);
                 if (w.epass_id && !drawnWinnerEpassIds.includes(w.epass_id)) {
                     drawnWinnerEpassIds.push(w.epass_id);
@@ -850,6 +932,9 @@
                         drawnWinnerChildren[w.epass_id].push(w.winner_name);
                     }
                 }
+                if (prizeName) {
+                    setWinnerPrize(w.epass_id, w.winner_name, prizeName);
+                }
                 saveLuckyDrawState();
                 if (HAS_REAL_BACKEND) {
                     callGasApi({
@@ -858,12 +943,21 @@
                         draw_id: w.draw_id,
                         epass_id: w.epass_id,
                         winner_name: w.winner_name,
-                        sub_info: w.sub_info
+                        sub_info: w.sub_info,
+                        prize_name: prizeName
                     }).catch(() => {});
                 }
                 applyGiftFilter();
                 playBeep(true);
 
+                const prizeDisplayEl = document.getElementById('winnerPrizeDisplay');
+                if (prizeName) {
+                    prizeDisplayEl.innerHTML = `<span class="badge bg-warning text-dark px-3 py-1">🎁 ${escapeHtml(prizeName)}</span>`;
+                    prizeDisplayEl.classList.remove('d-none');
+                } else {
+                    prizeDisplayEl.classList.add('d-none');
+                    prizeDisplayEl.innerHTML = '';
+                }
                 nameEl.textContent = w.winner_name;
                 document.getElementById('winnerCodeDisplay').textContent = 'รหัส E-Pass: ' + w.epass_id;
                 document.getElementById('winnerSubDisplay').textContent = w.sub_info;
@@ -871,7 +965,7 @@
                 const histList = document.getElementById('winnerHistoryList');
                 if (drawnWinnerIds.length === 1) histList.innerHTML = '';
                 const li = document.createElement('li');
-                li.textContent = `${w.winner_name} (${w.epass_id})`;
+                li.textContent = `${w.winner_name} (${w.epass_id})${prizeName ? ' — 🎁 ' + prizeName : ''}`;
                 histList.prepend(li);
             } catch (err) {
                 clearInterval(interval);
@@ -879,6 +973,17 @@
             } finally {
                 btn.disabled = false;
             }
+        });
+
+        document.getElementById('prizeQuickBtns').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-prize]');
+            if (!btn) return;
+            document.getElementById('drawPrizeInput').value = btn.dataset.prize;
+        });
+
+        document.getElementById('clearPrizeBtn').addEventListener('click', () => {
+            document.getElementById('drawPrizeInput').value = '';
+            document.getElementById('drawPrizeInput').focus();
         });
 
         document.getElementById('syncGiftQueueBtn').addEventListener('click', flushGiftSyncQueue);
