@@ -99,13 +99,18 @@
                     <div class="col-md-5">
                         <div class="input-group">
                             <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                            <input type="text" class="form-control" id="searchInput" placeholder="ค้นหาชื่อ, เบอร์โทร, รหัส E-Pass, ทะเบียนรถ...">
+                            <input type="text" class="form-control" id="searchInput" placeholder="ค้นหาชื่อ, เบอร์โทร, สัญชาติ, รหัส E-Pass, ทะเบียนรถ...">
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+                        <select class="form-select" id="nationalityFilter">
+                            <option value="">ทุกสัญชาติ</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
                         <span class="badge bg-primary-subtle text-primary fs-6 fw-normal px-3 py-2" id="tableCountBadge">ทั้งหมด 0 รายการ</span>
                     </div>
-                    <div class="col-md-3 text-md-end">
+                    <div class="col-md-2 text-md-end">
                         <button type="button" class="btn btn-outline-success btn-sm" id="exportCsvBtn">
                             <i class="bi bi-file-earmark-spreadsheet me-1"></i> ส่งออก CSV
                         </button>
@@ -215,12 +220,37 @@
             }).join('');
         }
 
+        function populateNationalityFilter(registrations = []) {
+            const sel = document.getElementById('nationalityFilter');
+            if (!sel) return;
+            const prev = sel.value;
+            const natSet = new Set();
+            registrations.forEach(r => {
+                const pNat = String(r.nationality || '').trim();
+                if (pNat) natSet.add(pNat);
+                const fSum = String(r.followers_summary || '').trim();
+                if (fSum && fSum !== '-') {
+                    const regex = /(?:ชาย|หญิง)\s*,\s*([^)]+)\)/g;
+                    let m;
+                    while ((m = regex.exec(fSum)) !== null) {
+                        const fNat = String(m[1] || '').trim();
+                        if (fNat) natSet.add(fNat);
+                    }
+                }
+            });
+            const sorted = Array.from(natSet).sort((a, b) => a.localeCompare(b, 'th'));
+            sel.innerHTML = '<option value="">ทุกสัญชาติ</option>' +
+                sorted.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+            if (prev && natSet.has(prev)) sel.value = prev;
+        }
+
         async function loadData() {
             const tbody = document.getElementById('registrationTableBody');
             tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">กำลังโหลดข้อมูล...</td></tr>';
             try {
                 const res = await fetchDashboardData();
                 allRegistrations = res.registrations || [];
+                populateNationalityFilter(allRegistrations);
                 applyFilterAndSort();
             } catch (err) {
                 if (err.message === 'SESSION_EXPIRED') return;
@@ -230,16 +260,26 @@
 
         function applyFilterAndSort() {
             const q = document.getElementById('searchInput').value.trim().toLowerCase();
-            let list = q
-                ? allRegistrations.filter(r =>
+            const natFilter = (document.getElementById('nationalityFilter')?.value || '').trim().toLowerCase();
+            let list = allRegistrations.filter(r => {
+                if (natFilter) {
+                    const pNat = String(r.nationality || '').trim().toLowerCase();
+                    const fSum = String(r.followers_summary || '').toLowerCase();
+                    if (pNat !== natFilter && !fSum.includes(', ' + natFilter + ')') && !fSum.includes(',' + natFilter + ')')) {
+                        return false;
+                    }
+                }
+                if (!q) return true;
+                return (
                     String(r.epass_id || '').toLowerCase().includes(q) ||
                     String(r.parent_name || '').toLowerCase().includes(q) ||
                     String(r.phone || '').toLowerCase().includes(q) ||
+                    String(r.nationality || '').toLowerCase().includes(q) ||
                     String(r.vehicle_plate || '').toLowerCase().includes(q) ||
                     String(r.followers_summary || '').toLowerCase().includes(q) ||
                     String(r.children_summary || '').toLowerCase().includes(q)
-                )
-                : [...allRegistrations];
+                );
+            });
 
             list.sort((a, b) => {
                 let valA = '';
@@ -328,6 +368,7 @@
         });
 
         document.getElementById('searchInput').addEventListener('input', applyFilterAndSort);
+        document.getElementById('nationalityFilter').addEventListener('change', applyFilterAndSort);
 
         document.getElementById('refreshDataBtn').addEventListener('click', loadData);
 
