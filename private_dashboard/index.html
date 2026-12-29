@@ -174,6 +174,7 @@
                         <div class="text-muted small">ผู้ลงทะเบียนทั้งหมด (คน)</div>
                         <div class="fs-3 fw-bold text-dark" id="statTotalRegisteredPeople">0</div>
                         <div class="small text-muted" id="statRegisteredDetailText">ชาย 0 | หญิง 0 | เด็ก 0</div>
+                        <div class="small text-primary fw-medium mt-1" id="statNationalitySummaryText">สัญชาติ: -</div>
                         <div class="small text-danger fw-medium mt-1" id="statBackupRegisteredText">ลงทะเบียนสำรอง: 0 ครอบครัว (0 คน)</div>
                     </div>
                 </div>
@@ -252,7 +253,7 @@
                 <div class="col-lg-4">
                     <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 h-100">
                         <h6 class="fw-bold mb-3">
-                            <i class="bi bi-globe-asia-australia text-primary me-2"></i>สรุปยอดสัญชาติ (ครอบครัว)
+                            <i class="bi bi-globe-asia-australia text-primary me-2"></i>สรุปยอดสัญชาติ (รายคน)
                         </h6>
                         <div style="height: 280px;">
                             <canvas id="nationalityChart"></canvas>
@@ -289,6 +290,38 @@
         let regVsCheckinChartInstance = null;
         let nationalityChartInstance = null;
 
+        function computeNationalityPerPerson(registrations = []) {
+            const natCounts = {};
+            const addNat = (raw, count = 1) => {
+                if (!count || count <= 0) return;
+                const nat = String(raw || '').trim() || 'ไม่ระบุ';
+                natCounts[nat] = (natCounts[nat] || 0) + count;
+            };
+            registrations.forEach(r => {
+                const parentNat = String(r.nationality || '').trim() || 'ไม่ระบุ';
+                // ผู้ลงทะเบียนหลัก 1 คน + เด็กในความดูแล (ใช้สัญชาติเดียวกับผู้ปกครอง)
+                addNat(parentNat, 1 + (Number(r.children_count) || 0));
+
+                // ผู้ติดตามผู้ใหญ่ (แยกสัญชาติรายคนจาก followers_summary รูปแบบ "ชื่อ (เพศ, สัญชาติ)")
+                const fSum = String(r.followers_summary || '').trim();
+                let parsedFollowers = 0;
+                if (fSum && fSum !== '-') {
+                    const regex = /(?:ชาย|หญิง)\s*,\s*([^)]+)\)/g;
+                    let m;
+                    while ((m = regex.exec(fSum)) !== null) {
+                        addNat(m[1], 1);
+                        parsedFollowers++;
+                    }
+                }
+                // กรณีมีจำนวนผู้ติดตามแต่ parse ไม่ครบ ให้รวมไว้ในสัญชาติผู้ปกครอง
+                const expectedFollowers = (Number(r.follower_male) || 0) + (Number(r.follower_female) || 0);
+                if (expectedFollowers > parsedFollowers) {
+                    addNat(parentNat, expectedFollowers - parsedFollowers);
+                }
+            });
+            return Object.entries(natCounts).sort((a, b) => b[1] - a[1]);
+        }
+
         function renderStats(stats, registrations = [], lostFoundItems = []) {
             document.getElementById('statTotalFamilies').textContent = stats.total_families || 0;
             document.getElementById('statCheckedInFamiliesText').textContent =
@@ -299,6 +332,20 @@
             document.getElementById('statTotalRegisteredPeople').textContent = totalAdults + totalChildren;
             document.getElementById('statRegisteredDetailText').textContent =
                 `ชาย ${stats.total_adult_male || 0} | หญิง ${stats.total_adult_female || 0} | เด็ก ${totalChildren}`;
+            const sortedNatsStat = computeNationalityPerPerson(registrations);
+            const natSummaryEl = document.getElementById('statNationalitySummaryText');
+            if (natSummaryEl) {
+                if (sortedNatsStat.length === 0) {
+                    natSummaryEl.textContent = 'สัญชาติ: -';
+                } else {
+                    const top3 = sortedNatsStat.slice(0, 3).map(([n, c]) => `${n} ${c}`);
+                    if (sortedNatsStat.length > 3) {
+                        const rest = sortedNatsStat.slice(3).reduce((s, i) => s + i[1], 0);
+                        top3.push(`อื่นๆ ${rest}`);
+                    }
+                    natSummaryEl.textContent = `สัญชาติ: ${top3.join(' | ')}`;
+                }
+            }
 
             let checkedInAdults = 0;
             let checkedInMale = 0;
@@ -437,12 +484,7 @@
                 }
             });
 
-            const natCounts = {};
-            registrations.forEach(r => {
-                const nat = String(r.nationality || '').trim() || 'ไม่ระบุ';
-                natCounts[nat] = (natCounts[nat] || 0) + 1;
-            });
-            const sortedNats = Object.entries(natCounts).sort((a, b) => b[1] - a[1]);
+            const sortedNats = computeNationalityPerPerson(registrations);
             const topNats = sortedNats.slice(0, 6);
             if (sortedNats.length > 6) {
                 const othersTotal = sortedNats.slice(6).reduce((sum, item) => sum + item[1], 0);
@@ -460,7 +502,7 @@
                     data: {
                         labels: natLabels,
                         datasets: [{
-                            label: 'จำนวนครอบครัว',
+                            label: 'จำนวน (คน)',
                             data: natData,
                             backgroundColor: natLabels.map((_, idx) => natColors[idx % natColors.length]),
                             borderRadius: 6
