@@ -1517,7 +1517,7 @@
                         </div>
                         <div class="col-6 col-md-3">
                             <label class="form-label small mb-1"><span class="lbl-c-age">${t('childAgeLabel')}</span> <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control form-control-sm inp-c-age" name="child_age[]" min="0" max="18" placeholder="${escapeHtml(t('childAgePlaceholder'))}" required>
+                            <input type="number" inputmode="numeric" class="form-control form-control-sm inp-c-age" name="child_age[]" min="0" max="18" step="1" placeholder="${escapeHtml(t('childAgePlaceholder'))}" required>
                             <div class="invalid-feedback fb-c-age">${t('childAgeInvalid')}</div>
                         </div>
                         <div class="col-6 col-md-3">
@@ -1544,6 +1544,20 @@
             childrenContainer.addEventListener('change', (e) => {
                 if (e.target.classList.contains('child-gender-select')) {
                     updateChildrenSummary();
+                }
+            });
+
+            childrenContainer.addEventListener('input', (e) => {
+                if (e.target.classList.contains('inp-c-age')) {
+                    const val = e.target.value.trim();
+                    const num = Number(val);
+                    if (val !== '' && (!Number.isInteger(num) || num < 0 || num > 18)) {
+                        e.target.setCustomValidity(t('childAgeInvalid'));
+                        e.target.classList.add('is-invalid');
+                    } else {
+                        e.target.setCustomValidity('');
+                        e.target.classList.remove('is-invalid');
+                    }
                 }
             });
 
@@ -1752,6 +1766,22 @@
                     age: childAges[i],
                     gender: childGenders[i]
                 }));
+
+                // ตรวจสอบอายุเด็กต้องอยู่ระหว่าง 0-18 ปีเท่านั้น
+                const ageInputs = childrenContainer.querySelectorAll('.inp-c-age');
+                for (let i = 0; i < childrenList.length; i++) {
+                    const ageNum = Number(childrenList[i].age);
+                    if (childrenList[i].age === '' || !Number.isInteger(ageNum) || ageNum < 0 || ageNum > 18) {
+                        if (ageInputs[i]) {
+                            ageInputs[i].setCustomValidity(t('childAgeInvalid'));
+                            ageInputs[i].classList.add('is-invalid');
+                            ageInputs[i].focus();
+                        }
+                        form.classList.add('was-validated');
+                        alert(t('childAgeInvalid'));
+                        return;
+                    }
+                }
 
                 // ค่าที่อยู่จาก Dropdown จะเป็นชื่อจังหวัด/อำเภอ/ตำบลภาษาไทยเสมอ
                 const provVal = provSel.value;
